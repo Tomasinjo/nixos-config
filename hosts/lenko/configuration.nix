@@ -29,6 +29,12 @@
   hardware.bluetooth.enable = true;
   programs.kdeconnect.enable = true;
 
+  # streaming client
+  services.punktfunk.client = {
+    enable = true;
+    openFirewall = true;
+  };
+
   environment.systemPackages = with pkgs; [
     ntfs3g
     dnsmasq

@@ -110,6 +110,7 @@ in
               function()
                 hl.exec_cmd("wl-paste --type text --watch cliphist store")
                 hl.exec_cmd("wl-paste --type image --watch cliphist store")
+                hl.exec_cmd("sh -c 'for i in 1 2 3 4 5 6 7 8 9 10; do systemctl --user start hyprland-session.target && exit 0; sleep 1; done'")
               end
             '')
           ];

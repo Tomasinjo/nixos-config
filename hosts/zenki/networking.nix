@@ -160,6 +160,10 @@ in
           iifname "${vars.net.zenki.server-vlan.interface_name}" tcp dport 22 accept
           iifname "${vars.net.zenki.server-vlan.interface_name}" tcp dport 9119 accept
 
+          # punktfunk host: 47990 mgmt api, 47992 web console, 47993 plugin ui, 9777/9778 streaming, 5353 mDNS discovery
+          iifname "${vars.net.zenki.server-vlan.interface_name}" tcp dport { 47990, 47992, 47993 } accept
+          iifname "${vars.net.zenki.server-vlan.interface_name}" udp dport { 5353, 9777, 9778 } accept
+
           ip protocol icmp accept
           meta l4proto ipv6-icmp accept
 

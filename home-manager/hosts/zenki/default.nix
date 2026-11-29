@@ -7,7 +7,6 @@
     ../../modules/desktop/hyprland/hyprland.nix
     ../../modules/desktop/hyprland/rofi.nix
     ../../modules/desktop/kitty.nix
-    inputs.polaris.homeModules.polaris
   ];
 
   #modules.shell.enableCpuAliases = true;

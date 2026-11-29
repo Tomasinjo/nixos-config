@@ -40,10 +40,13 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    polaris = {
-      # plain github: form does not fetch submodules, which the cmake build needs
-      url = "git+https://github.com/papi-ux/polaris?ref=refs/tags/v1.5.0&submodules=1";
-      inputs.nixpkgs.follows = "nixpkgs";
+    punktfunk = {
+      # game streaming; nix-stable follows releases, nix-canary is nightly main
+      url = "git+https://git.unom.io/unom/punktfunk?ref=nix-stable";
+      # nixpkgs deliberately does not follow punktfunk: their pin tracks nixos-unstable
+      # and we stay on stable. punktfunk then builds from source against our nixpkgs
+      # (needed for GPU driver loading anyway). Do NOT set
+      # inputs.punktfunk.inputs.nixpkgs.follows either, it disables their binary cache.
     };
   };
 
@@ -59,7 +62,7 @@
     noctalia,
     noctalia-greeter,
     sops-nix,
-    polaris,
+    punktfunk,
     ...
   }@inputs: let
     vars = import ./vars.nix;
@@ -70,8 +73,7 @@
         specialArgs = { inherit inputs vars self; };
         modules = [
           ./hosts/zenki/configuration.nix
-          polaris.nixosModules.overlay
-          polaris.nixosModules.polaris
+          punktfunk.nixosModules.default
           home-manager.nixosModules.home-manager
           {
             home-manager.useGlobalPkgs = true;
@@ -89,6 +91,7 @@
         specialArgs = { inherit inputs vars self; };
         modules = [
           ./hosts/lenko/configuration.nix
+          punktfunk.nixosModules.default
           home-manager.nixosModules.home-manager
           nur.modules.nixos.default
           {
