@@ -11,6 +11,4 @@
   ];
 
   #modules.shell.enableCpuAliases = true;
-
-  services.polaris.enable = true;
 }
