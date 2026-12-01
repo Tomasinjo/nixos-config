@@ -11,8 +11,8 @@
 { lib, config, pkgs, vars, ... }:
 
 let
-  oci = import ../../modules/podman/oci-framework2.nix { inherit lib config pkgs vars; };
-  # oci = import ../../../modules/podman/oci-framework2.nix { inherit lib config pkgs vars; };
+  oci = import ../../modules/podman/oci-framework.nix { inherit lib config pkgs vars; };
+  # oci = import ../../../modules/podman/oci-framework.nix { inherit lib config pkgs vars; };
   svc = oci.service { name = ""; id = ; dir = ./.; };
   # id is third octet of subnet, must be unique!
   # find current highest: echo 'Current highest serviceId:' && ip a | sed -nE 's/.*inet 10\.0\.([0-9.]+)\..*/\1/p' | sort -n | tail -n 1
@@ -94,7 +94,7 @@ in
 { lib, config, pkgs, vars, ... }:
 
 let
-  oci = import ../../../modules/podman/oci-framework2.nix { inherit lib config pkgs vars; };
+  oci = import ../../../modules/podman/oci-framework.nix { inherit lib config pkgs vars; };
   svc = oci.service { name = ""; id = ; dir = ./.; };
 
 in

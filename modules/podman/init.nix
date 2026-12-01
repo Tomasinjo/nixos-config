@@ -103,5 +103,6 @@
     ../../apps/llm/dr_sre/service.nix
     ../../apps/mealie/service.nix
     ../../apps/fatracker-ng/service.nix
+    ../../apps/llm/hindsight/service.nix
   ];
 }
