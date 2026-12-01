@@ -48,6 +48,15 @@
       # (needed for GPU driver loading anyway). Do NOT set
       # inputs.punktfunk.inputs.nixpkgs.follows either, it disables their binary cache.
     };
+    deepseek-harness = {
+      # Nix packaging for the DeepSeek Harness (dsh) agent CLI: NixOS module,
+      # bundles and presets
+      url = "github:moraxyc/deepseek-harness.nix";
+      # nixpkgs deliberately does not follow: their packages are prebuilt in their
+      # cachix against their own unstable pin. We consume those cached outputs via
+      # programs.dsh.package instead of rebuilding the node workspace against our
+      # stable nixpkgs.
+    };
   };
 
   outputs = {
@@ -63,6 +72,7 @@
     noctalia-greeter,
     sops-nix,
     punktfunk,
+    deepseek-harness,
     ...
   }@inputs: let
     vars = import ./vars.nix;
@@ -92,6 +102,7 @@
         modules = [
           ./hosts/lenko/configuration.nix
           punktfunk.nixosModules.default
+          deepseek-harness.nixosModules.default
           home-manager.nixosModules.home-manager
           nur.modules.nixos.default
           {
