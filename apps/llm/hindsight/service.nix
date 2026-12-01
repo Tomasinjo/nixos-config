@@ -24,6 +24,7 @@ in
         HINDSIGHT_API_LLM_API_KEY = "ext/glm_api_key";
         HINDSIGHT_API_DATABASE_URL = "apps/hindsight/db/url";
       };
+      user = ""; # fails with OSError: PermissionError at /app/.cache when downloading hindsight-ai/hs-rerank-1.
     };
 
     db = svc.container {
