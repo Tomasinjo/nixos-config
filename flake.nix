@@ -2,18 +2,18 @@
   description = "Zenki Home Server & Gaming Rig, Lenko Laptop";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
 
     nixvim = {
-      url = "github:nix-community/nixvim/nixos-26.05";
+      url = "github:nix-community/nixvim/nixos-26.11";
     };
     nur = {
       url = "github:nix-community/NUR";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     yazi = {
@@ -41,21 +41,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     punktfunk = {
-      # game streaming; nix-stable follows releases, nix-canary is nightly main
       url = "git+https://git.unom.io/unom/punktfunk?ref=nix-stable";
-      # nixpkgs deliberately does not follow punktfunk: their pin tracks nixos-unstable
-      # and we stay on stable. punktfunk then builds from source against our nixpkgs
-      # (needed for GPU driver loading anyway). Do NOT set
-      # inputs.punktfunk.inputs.nixpkgs.follows either, it disables their binary cache.
     };
-    deepseek-harness = {
-      # Nix packaging for the DeepSeek Harness (dsh) agent CLI: NixOS module,
-      # bundles and presets
-      url = "github:moraxyc/deepseek-harness.nix";
-      # nixpkgs deliberately does not follow: their packages are prebuilt in their
-      # cachix against their own unstable pin. We consume those cached outputs via
-      # programs.dsh.package instead of rebuilding the node workspace against our
-      # stable nixpkgs.
+    pi-flake = {
+      url = "github:ChauDucToan/pi-flake";
     };
   };
 
@@ -72,7 +61,7 @@
     noctalia-greeter,
     sops-nix,
     punktfunk,
-    deepseek-harness,
+    pi-flake,
     ...
   }@inputs: let
     vars = import ./vars.nix;
@@ -102,7 +91,7 @@
         modules = [
           ./hosts/lenko/configuration.nix
           punktfunk.nixosModules.default
-          deepseek-harness.nixosModules.default
+          pi-flake.nixosModules.default
           home-manager.nixosModules.home-manager
           nur.modules.nixos.default
           {

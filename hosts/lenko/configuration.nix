@@ -5,7 +5,7 @@
     ./networking.nix
     ../../modules/common.nix
     ../../modules/desktop/niri.nix
-    ../../modules/desktop/dsh.nix
+    ../../modules/desktop/pi.nix
     ../../modules/sudo.nix
     ../../modules/docker/init.nix
     ../../modules/utilities.nix
