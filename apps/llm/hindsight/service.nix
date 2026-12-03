@@ -19,7 +19,9 @@ in
       internet = true;  # inference provider
       image = "images.hindsight.ai/hindsight:1.3.0";
       mounts = [];
-      environment = {};
+      environment = {
+        HINDSIGHT_API_LLM_PROVIDER = "zai";
+      };
       secrets = { 
         HINDSIGHT_API_LLM_API_KEY = "ext/glm_api_key";
         HINDSIGHT_API_DATABASE_URL = "apps/hindsight/db/url";
