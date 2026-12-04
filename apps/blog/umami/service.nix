@@ -16,7 +16,7 @@ in
         expose = "internal";
       };
       internet = false;
-      image = "ghcr.io/umami-software/umami:3.5.0";
+      image = "ghcr.io/umami-software/umami:3.5.1";
       mounts = [];
       secrets = { 
         APP_SECRET   = "apps/umami/app/secret";
