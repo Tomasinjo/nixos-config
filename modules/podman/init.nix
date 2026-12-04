@@ -99,6 +99,7 @@
     ../../apps/grafana/service.nix
     ../../apps/glance/service.nix
     ../../apps/nitter/service.nix
+    ../../apps/searxng/service.nix
     ../../apps/llm/hermes/service.nix
     ../../apps/llm/dr_sre/service.nix
     ../../apps/mealie/service.nix

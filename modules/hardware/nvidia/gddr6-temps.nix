@@ -11,7 +11,7 @@ let
       owner = "ThomasBaruzier";
       repo = "gddr6-core-junction-vram-temps";
       rev = "main";
-      sha256 = "sha256-oT7b6XYVNd+VDeiNP46PJ00Fm94prlRbwUQgGW03jWc=";
+      sha256 = "sha256-2PLzrzmSJ5xIn4yqaNXFRu/7l3qfmuhiVmo/gCADDoc=";
     };
 
     nativeBuildInputs = with pkgs; [ gcc pkg-config ];
