@@ -1,7 +1,6 @@
 { config, pkgs, inputs, vars, ... }:
 {
   imports = [
-    ./hardware-configuration.nix
     ./networking.nix
     ../../modules/common.nix
     ../../modules/desktop/pi.nix
