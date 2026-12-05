@@ -1,29 +1,24 @@
 { config, pkgs, inputs, vars, ... }:
 {
   imports = [
-    ./hardware-configuration.nix
     ./networking.nix
     ../../modules/common.nix
-    ../../modules/desktop/niri.nix
+    ../../modules/desktop/pi.nix
     ../../modules/sudo.nix
     ../../modules/docker/init.nix
     ../../modules/utilities.nix
-    ../../modules/wireshark.nix
-    ../../modules/hardware/upower.nix
   ];
 
-  # Gnome keyring daemon for secrets management
-  services.gnome.gnome-keyring.enable = true;
-
+  wsl.enable = true;
+  wsl.defaultUser = vars.username;
 
   environment.systemPackages = with pkgs; [
     dnsmasq
     wireguard-tools
     direnv # for python projects so vscode recognizes nix shell
     nix-direnv
+    uv
   ];
 
-  programs.wireshark.package = pkgs.wireshark;
-
-  system.stateVersion = "25.11";
+  system.stateVersion = "26.05";
 }

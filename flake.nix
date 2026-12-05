@@ -46,6 +46,10 @@
     pi-flake = {
       url = "github:ChauDucToan/pi-flake";
     };
+    nixos-wsl = {
+      url = "github:nix-community/NixOS-WSL/main";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = {
@@ -62,6 +66,7 @@
     sops-nix,
     punktfunk,
     pi-flake,
+    nixos-wsl,
     ...
   }@inputs: let
     vars = import ./vars.nix;
@@ -122,9 +127,10 @@
         system = "x86_64-linux";
         specialArgs = { inherit inputs vars self; };
         modules = [
+          nixos-wsl.nixosModules.default
           ./hosts/horse/configuration.nix
           home-manager.nixosModules.home-manager
-          nur.modules.nixos.default
+          pi-flake.nixosModules.default
           {
             home-manager.useGlobalPkgs = true;
             home-manager.useUserPackages = true;
@@ -132,8 +138,6 @@
             home-manager.users.tom = ./home-manager/users/tom.nix;
             home-manager.extraSpecialArgs = { inherit inputs vars; hostName = "horse"; };
           }
-          niri-flake.nixosModules.niri
-          sops-nix.nixosModules.sops
         ];
       };
 
