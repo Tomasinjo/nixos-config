@@ -105,5 +105,6 @@
     ../../apps/mealie/service.nix
     ../../apps/fatracker-ng/service.nix
     ../../apps/llm/hindsight/service.nix
+    ../../apps/llm/strata/service.nix
   ];
 }
