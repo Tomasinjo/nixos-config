@@ -1,5 +1,9 @@
-{ pkgs, vars, ... }:
+{ config, pkgs, vars, ... }:
 
+let
+  piPackage = config.services.pi-coding-agent.package;
+  piExamples = "${piPackage}/lib/pi/examples/extensions";
+in
 {
   services.pi-coding-agent = {
     enable = true;
@@ -10,6 +14,14 @@
       settings = {
         value = {
           theme = "dark";
+          extensions = [
+            "${piExamples}/todo.ts"
+            "${piExamples}/notify.ts"
+            "${piExamples}/subagent"
+          ];
+          prompts = [
+            "${piExamples}/subagent/prompts"
+          ];
         };
       };
       #keybindings = {
@@ -71,5 +83,19 @@
       PI_THEME = "catppuccin-mocha";
       PI_LOG_LEVEL = "info";
     };
+  };
+
+  system.activationScripts.piCodingAgentAgents = let
+    user = vars.username;
+    userConfig = config.users.users.${user};
+  in {
+    deps = [ "piCodingAgentConfig" ];
+    text = ''
+      install -d -o ${user} -g ${userConfig.group} ${userConfig.home}/.pi/agent/agents
+      for f in ${piExamples}/subagent/agents/*.md; do
+        ln -sf "$f" "${userConfig.home}/.pi/agent/agents/$(basename "$f")"
+        chown -h ${user}:${userConfig.group} "${userConfig.home}/.pi/agent/agents/$(basename "$f")"
+      done
+    '';
   };
 }
