@@ -7,7 +7,8 @@
     enable = true;
     package = pkgs.rofi;
     theme = "material";
-    extraConfig = {
+    # home-manager 26.11: rofi.extraConfig was renamed to rofi.settings
+    settings = {
       show-icons = true;
       icon-theme = "Papirus";
     };

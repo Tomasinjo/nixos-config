@@ -11,6 +11,7 @@
     alsa.enable = true;
     alsa.support32Bit = true;
     pulse.enable = true;
-    jack.enable = true;
+    # jack.enable was removed in 26.11: it injected a global LD_LIBRARY_PATH
+    # (impure). If an app needs the JACK API, run it via the `pw-jack` wrapper.
   };
 }

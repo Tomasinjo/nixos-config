@@ -26,7 +26,10 @@
           firewall_driver = lib.mkForce "none";
         };
       };
-      storage.settings.storage = {
+      # Base `storage.settings` is a shared drop-in read by both rootful and
+      # rootless podman; /home/tom/containers is root-owned, so pin rootful
+      # only and let rootless keep its default ~/.local/share/containers store.
+      storage.rootful.settings.storage = {
         driver = "overlay";
         graphroot = "/home/tom/containers/storage";
         runroot = "/run/containers/storage";
