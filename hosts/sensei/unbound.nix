@@ -5,6 +5,26 @@ let
   getContainers = import ../../helpers/get-containers.nix { inherit inputs lib; };
   containers = getContainers {};
   dnsDomain = vars.net.zenki.containers.dnsDomain;
+  domain = vars.net.domain;
+
+  # traefik container, the reverse proxy all public service hostnames point to
+  traefikIpv6 =
+    let traefik = containers."traefik-app" or (throw "unbound.nix: traefik-app container not found");
+    in traefik.labels."address.ipv6" or (throw "unbound.nix: traefik-app has no address.ipv6 label");
+
+  # public service hostnames, set by the oci framework from the web argument
+  # (dns.pub_name label, comma-separated for services with extra public names).
+  # served under the public domain local-zone below instead of the public wildcard.
+  publicHosts = lib.unique (
+    lib.filter (host: host != "")
+      (lib.concatMap (c: lib.splitString "," (c.labels."dns.pub_name" or ""))
+        (lib.attrValues containers))
+  );
+  publicDnsRecords = lib.concatMap (host: [
+    ''"${host}.${domain}. IN A ${vars.net.sensei.ipv4_public}"''
+    ''"${host}.${domain}. IN AAAA ${traefikIpv6}"''
+  ]) publicHosts;
+
   dnsRecords = lib.concatLists (
     lib.mapAttrsToList (_: c: [
       ''"${c.labels."dns.name"}.${dnsDomain}. IN A ${c.labels."address.ipv4"}"''
@@ -54,10 +74,11 @@ in
           ''"reo-sredina.${vars.net.domain}. IN A 192.168.30.58"''
           ''"reo-doorbell.${vars.net.domain}. IN A 192.168.30.158"''
           ''"boarder.${vars.net.domain}. IN A 192.168.10.164"''
-        ] ++ dnsRecords;
+        ] ++ dnsRecords ++ publicDnsRecords;
 
         local-zone = [
           ''"${dnsDomain}." static'' # return nxdomain for internal domains so they dont leak outside
+          ''"${domain}." static''
         ];
 
         # Prevents upstream from returning private addresses, protects from DNS rebinding

@@ -17,6 +17,7 @@ in
         host = hostname_mtls;
         port = 2283; 
         expose = "mtls";
+        extraHosts = [ hostname_gk ]; # gatekeeper name, routed by the custom labels below
       };
       internet = false;
       image = "ghcr.io/immich-app/immich-server:v3.4.2";

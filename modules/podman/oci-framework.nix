@@ -77,7 +77,7 @@ let
 
       container = { image, 
                     id ? null,  # use if role is not app or db
-                    web ? null, # map, use for web apps, takes host (hostname), port [int], expose (possible vals internal (default),gatekeeper,mtls,plain)
+                    web ? null, # map, use for web apps, takes host (hostname), port [int], expose (possible vals internal (default),gatekeeper,mtls,plain), extraHosts (list of additional public hostnames routed by custom labels, used only for dns records)
                     internet ? false,
                     environment ? {},
                     secrets ? {},
@@ -139,6 +139,7 @@ let
                 "traefik.http.services.${web.host}.loadbalancer.server.port" = toString web.port;
                 "glance.hide" = "false";
                 "glance.url" = "https://${web.host}.${vars.net.domain}";
+                "dns.pub_name" = lib.concatStringsSep "," (lib.unique ([ web.host ] ++ (web.extraHosts or []))); # used by unbound
               } // exposure.${web.expose or "internal"}
                   or (throw "service '${name}': unknown web.expose '${web.expose}' (internal|gatekeeper|mtls|plain)");
 
