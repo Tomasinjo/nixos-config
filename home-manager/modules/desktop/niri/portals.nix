@@ -11,9 +11,9 @@
     ];
     config = {
       niri = {
-        default = [ "xdg-desktop-portal-wlr" "xdg-desktop-portal-gtk" ];
-        "org.freedesktop.impl.portal.FileChooser" = [ "xdg-desktop-portal-gtk" ];
-        "org.freedesktop.impl.portal.Screenshot" = [ "xdg-desktop-portal-wlr" ];
+        default = [ "wlr" "gtk" ];
+        "org.freedesktop.impl.portal.FileChooser" = [ "gtk" ];
+        "org.freedesktop.impl.portal.Screenshot" = [ "wlr" ];
       };
     };
   };
