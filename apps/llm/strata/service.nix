@@ -13,13 +13,15 @@ in
         expose = "internal";
       };
       internet = true;
-      image = "ghcr.io/niko1221/strata:0.2.22-cuda13";
+      image = "ghcr.io/niko1221/strata:0.2.27-cuda13";
       mounts = [ "/data" ];
       environment = {
         FAMILY = "qwen4-35b-a3b";
-        MODEL = "Balanced";
+        MODEL = "UD-IQ4_XS";
       };
-      secrets = {};
+      secrets = {
+        API_KEY = "apps/strata/app/api_key";
+      };
       hardware = [ "cuda" ];
       user = "";  # image runs as root; needs memlock (RAM pinning) and the GPU
       extraOptions = [

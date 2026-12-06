@@ -20,6 +20,7 @@ in
       };
       secrets = {
         GLM_API_KEY = "ext/glm_api_key";
+        STRATA_API_KEY = "apps/strata/app/api_key";
       };
       cmd = [ "gateway" "run" ];
       user = ""; # starts as root then uses normal account for running

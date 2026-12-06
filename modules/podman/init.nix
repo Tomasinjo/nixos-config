@@ -81,9 +81,6 @@
     ../../apps/immich/service.nix
     ../../apps/jupyter/service.nix
     ../../apps/llm/comfyui/service.nix
-    ../../apps/llm/open-webui/service.nix
-    ../../apps/llm/ollama/service.nix
-    ../../apps/llm/qdrant/service.nix
     ../../apps/cloud/opencloud/service.nix
     ../../apps/cloud/euro-office/service.nix
     ../../apps/paperless/service.nix
@@ -101,7 +98,7 @@
     ../../apps/nitter/service.nix
     ../../apps/searxng/service.nix
     ../../apps/llm/hermes/service.nix
-    ../../apps/llm/dr_sre/service.nix
+    #../../apps/llm/dr_sre/service.nix
     ../../apps/mealie/service.nix
     ../../apps/fatracker-ng/service.nix
     ../../apps/llm/hindsight/service.nix

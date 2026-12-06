@@ -36,6 +36,7 @@ in
         PAPERLESS_URL = "https://${hostname}.${vars.net.domain}";
         PAPERLESS_ADMIN_USER = "fikus";
         PAPERLESS_CONSUMER_DELETE_DUPLICATES = "true";
+        PAPERLESS_ALLOWED_HOSTS = "paperless-app";
       };
       secrets = { 
         PAPERLESS_ADMIN_PASSWORD = "apps/paperless/app/admin_password";
@@ -59,12 +60,13 @@ in
     paperllama = svc.container {
       id = 5;
       internet = false;
-      image = "ghcr.io/tomasinjo/paper-llama:0.1.2";
+      image = "ghcr.io/tomasinjo/paper-llama:0.1.3";
       mounts = [ "prompt.txt:/app/prompt.txt" ];
       environment = {
         PAPERLESS_URL = "http://${svc.containerName "app"}:8000";
-        OLLAMA_URL = "http://${oci.dns "ollama-app"}:11434";
-        OLLAMA_MODEL = "qwen3.8:27b-262k";
+        LLM_BASE_URL = "http://${oci.dns "strata-app"}:8080";
+        LLM_MODEL = "qwen4-35b-a3b-ud-iq4_xs";
+        LLM_TEMPERATURE = "1";
         SCAN_INTERVAL = "3600";
         OVERRIDE_EXISTING_TAGS = "True";
         LOG_LEVEL = "INFO";
@@ -73,6 +75,7 @@ in
       };
       secrets = {
         PAPERLESS_TOKEN = "apps/paperless/app/api_key";
+        LLM_API_KEY = "apps/strata/app/api_key";
       };
       cmd = ["python" "main.py" "--mode" "auto"];
     };
