@@ -16,10 +16,10 @@ in
         expose = "gatekeeper";
       };
       internet = false;
-      image = "metabase/metabase:v0.58.x";
+      image = "metabase/metabase:v0.65.8.2";
       mounts = [];
       extraMounts = [
-        "/dev/urandom:/dev/random:ro"
+        "/dev/random:/dev/random:ro"
       ];
       environment = {
         MB_DB_TYPE = "postgres";
