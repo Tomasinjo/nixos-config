@@ -161,6 +161,16 @@
             "size"
             "mtime"
           ];
+          win_options = {
+            signcolumn = "yes:2";
+          };
+        };
+      };
+
+      oil-git-status = {
+        enable = true;
+        settings = {
+          show_ignored = false;
         };
       };
       
@@ -253,7 +263,7 @@
             settings = {
               nix = {
                 flake = {
-                  autoArchive = true;
+                  autoArchive = false;
                 };
               };
             };
