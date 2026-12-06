@@ -31,6 +31,13 @@
         graphroot = "/home/tom/containers/storage";
         runroot = "/run/containers/storage";
       };
+      # Podman 6 dropped the V1 registries.conf format; the old
+      # virtualisation.containers.registries.search option is gone.
+      # Restore unqualified-name resolution against Docker Hub
+      # (e.g. `podman pull freikin/dawarich`).
+      registries.settings = {
+        unqualified-search-registries = [ "docker.io" ];
+      };
     };
   };
 
