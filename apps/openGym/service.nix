@@ -21,6 +21,7 @@ in
         BACKEND = svc.containerName "api";
         PORT = "3000";
         MEDIA_UPLOAD_MAX = "100m";
+        RESOLVER = "10.0.50.1";
       };
       secrets = {};
       user = "";
@@ -35,9 +36,9 @@ in
         PORT = "3000";
         DATA_DIR = "/data";
         RP_ID = "opengym.${vars.net.domain}";
-        ORIGIN = "http://opengym.${vars.net.domain}";
+        ORIGIN = "https://opengym.${vars.net.domain}";
         WEB_PORT = "443";
-        RP_NAME = "openGym";
+        RP_NAME = "opengym";
       };
       labels = {};
     };
