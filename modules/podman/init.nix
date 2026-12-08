@@ -114,5 +114,6 @@
     ../../apps/llm/hindsight/service.nix
     ../../apps/llm/strata/service.nix
     ../../apps/openGym/service.nix
+    ../../apps/full_control/service.nix
   ];
 }
