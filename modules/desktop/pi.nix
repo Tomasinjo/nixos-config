@@ -17,6 +17,7 @@ in
           extensions = [
             "${piExamples}/todo.ts"
             "${piExamples}/notify.ts"
+            "${piExamples}/ssh.ts"
             "${piExamples}/subagent"
           ];
           prompts = [
