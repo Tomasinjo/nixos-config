@@ -17,9 +17,12 @@ in
       image = "joseluisq/static-web-server:2.44.3";
       mounts = [
         "config.toml:/etc/config.toml"
+        "pwa:/var/www/"
       ];
       extraMounts = [
-        "/hoarder-data/media/full_control:/var/www/full_control"
+        "/hoarder-data/media/full_control/exercises:/var/www/exercises"
+        "/hoarder-data/media/full_control/other:/var/www/other"
+        "/hoarder-data/media/full_control/explainers:/var/www/explainers"
       ];
       environment = {
         SERVER_CONFIG_FILE = "/etc/config.toml";
