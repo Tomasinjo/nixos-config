@@ -14,10 +14,12 @@ in
       settings = {
         value = {
           theme = "dark";
+          packages = [
+            "npm:@99percentpeople/pi-ssh-remote@0.6.3"
+          ];
           extensions = [
             "${piExamples}/todo.ts"
             "${piExamples}/notify.ts"
-            "${piExamples}/ssh.ts"
             "${piExamples}/subagent"
           ];
           prompts = [
