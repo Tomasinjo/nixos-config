@@ -30,7 +30,7 @@ in
   };
 
   # Polkit rule to allow gamemode's cpugovctl and procsysctl to run without password
-  # Also allow starting/stopping podman-strata.service for game mode scripts
+  # Also allow starting/stopping the strata quadlet unit for the game mode scripts
   security.polkit.extraConfig = ''
     polkit.addRule(function(action, subject) {
       if ((action.id == "com.feralinteractive.GameMode.governor-helper" ||
@@ -45,7 +45,7 @@ in
           subject.user == "${vars.username}") {
         var verb = action.lookup("verb");
         var unit = action.lookup("unit");
-        if (unit == "podman-strata.service" && (verb == "start" || verb == "stop" || verb == "restart")) {
+        if (unit == "podman-strata-app.service" && (verb == "start" || verb == "stop" || verb == "restart")) {
           return polkit.Result.YES;
         }
       }
