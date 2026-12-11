@@ -50,6 +50,10 @@
       url = "github:nix-community/NixOS-WSL/main";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    deploy-rs = {
+      url = "github:serokell/deploy-rs";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = {
@@ -67,6 +71,7 @@
     punktfunk,
     pi-flake,
     nixos-wsl,
+    deploy-rs,
     ...
   }@inputs: let
     vars = import ./vars.nix;
@@ -175,5 +180,52 @@
         ];
       };
     };
+
+    # deploy-rs
+    deploy = {
+      sshOpts = [ "-i" "/home/tom/.ssh/deploy-rs" ];
+      nodes = {
+        lenko = {
+          hostname = "127.0.0.1";
+          sshUser = "root";
+          groups = [ "desktop" ];
+          profiles.system = {
+            user = "root";
+            path = deploy-rs.lib.x86_64-linux.activate.nixos self.nixosConfigurations.lenko;
+          };
+        };
+        zenki = {
+          hostname = "zenki.fikus.si";
+          sshUser = "root";
+          groups = [ "server" "always-on" ];
+          profiles.system = {
+            user = "root";
+            path = deploy-rs.lib.x86_64-linux.activate.nixos self.nixosConfigurations.zenki;
+          };
+        };
+        sensei = {
+          hostname = "sensei.fikus.si";
+          sshUser = "root";
+          groups = [ "infra" "always-on" ];
+          profiles.system = {
+            user = "root";
+            path = deploy-rs.lib.x86_64-linux.activate.nixos self.nixosConfigurations.sensei;
+          };
+        };
+        boarder = {
+          hostname = "boarder.fikus.si";
+          sshUser = "root";
+          groups = [ "kiosk" "always-on" ];
+          profiles.system = {
+            user = "root";
+            path = deploy-rs.lib.x86_64-linux.activate.nixos self.nixosConfigurations.boarder;
+          };
+        };
+      };
+    };
+
+    checks = deploy-rs.lib.x86_64-linux.deployChecks self.deploy;
+
+    apps.deploy = deploy-rs.apps.x86_64-linux.deploy-rs;
   };
 }

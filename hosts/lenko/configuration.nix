@@ -7,6 +7,7 @@
     ../../modules/desktop/niri.nix
     ../../modules/desktop/pi.nix
     ../../modules/sudo.nix
+    ../../modules/ssh.nix
     ../../modules/docker/init.nix
     ../../modules/utilities.nix
     ../../modules/printing.nix
@@ -19,6 +20,8 @@
 
   modules.vector.enable = true; # journald + zsh history
 
+  # deploy-rs: self-deploy via loopback-only sshd
+  modules.ssh.sshLocalhostOnly = true;
 
   # Boot configuration
   boot.loader.systemd-boot.enable = true;
