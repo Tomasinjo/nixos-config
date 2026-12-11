@@ -195,7 +195,7 @@
           };
         };
         zenki = {
-          hostname = "zenki.fikus.si";
+          hostname = "zenki.${vars.net.domain}";
           sshUser = "root";
           groups = [ "server" "always-on" ];
           profiles.system = {
@@ -204,7 +204,7 @@
           };
         };
         sensei = {
-          hostname = "sensei.fikus.si";
+          hostname = "sensei.${vars.net.domain}";
           sshUser = "root";
           groups = [ "infra" "always-on" ];
           profiles.system = {
@@ -213,7 +213,7 @@
           };
         };
         boarder = {
-          hostname = "boarder.fikus.si";
+          hostname = "boarder.${vars.net.domain}";
           sshUser = "root";
           groups = [ "kiosk" "always-on" ];
           profiles.system = {
