@@ -16,7 +16,7 @@ in
         expose = "gatekeeper";
       };
       internet = false;
-      image = "metabase/metabase:v0.65.8.2";
+      image = "metabase/metabase:v0.65.8.3";
       mounts = [];
       extraMounts = [
         "/dev/random:/dev/random:ro"
