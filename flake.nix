@@ -224,8 +224,8 @@
       };
     };
 
-    checks = deploy-rs.lib.x86_64-linux.deployChecks self.deploy;
+    checks.x86_64-linux = deploy-rs.lib.x86_64-linux.deployChecks self.deploy;
 
-    apps.deploy = deploy-rs.apps.x86_64-linux.deploy-rs;
+    apps.x86_64-linux.deploy = deploy-rs.apps.x86_64-linux.deploy-rs;
   };
 }
