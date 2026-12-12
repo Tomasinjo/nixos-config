@@ -183,7 +183,7 @@
 
     # deploy-rs
     deploy = {
-      sshOpts = [ "-i" "/home/tom/.ssh/deploy-rs" ];
+      sshOpts = [ "-i" "/home/tom/.ssh/deploy_rs" ];
       nodes = {
         lenko = {
           hostname = "127.0.0.1";
