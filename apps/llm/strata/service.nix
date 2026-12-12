@@ -15,7 +15,7 @@ in
         expose = "internal";
       };
       internet = true;
-      image = "ghcr.io/niko1221/strata:0.2.27-cuda13";
+      image = "ghcr.io/niko1221/strata:0.2.28-cuda13";
       mounts = [ "/data" ];
       environment = {
         FAMILY = "qwen4-35b-a3b";
