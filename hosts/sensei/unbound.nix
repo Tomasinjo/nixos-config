@@ -7,6 +7,12 @@ let
   dnsDomain = vars.net.zenki.containers.dnsDomain;
   domain = vars.net.domain;
 
+  # IoT members that are allowed to reach the internet from net.nix
+  iotInternetIps = map (m: m.ip) (
+    builtins.filter (m: (m.allow_out or false) == true)
+      (builtins.attrValues vars.net.sensei.iot-vlan.members)
+  );
+
   # traefik container, the reverse proxy all public service hostnames point to
   traefikIpv6 =
     let traefik = containers."traefik-app" or (throw "unbound.nix: traefik-app container not found");
@@ -35,6 +41,10 @@ in
 {
   services.unbound = {
     enable = true;
+    # run unbound-checkconf on the generated config at build time (the module
+    # default is off because of the remote-control section it always adds —
+    # which let a quoting error slip through unnoticed once)
+    checkconf = true;
     settings = {
       server = {
         tls-cert-bundle = "/etc/ssl/certs/ca-certificates.crt";
@@ -49,6 +59,14 @@ in
           "192.168.0.0/16 allow"
           "${vars.net.sensei.ipv6_prefix} allow"
           "${vars.net.zenki.containers.subnet} allow" # # allow containers to use dns (but that should be rare, they can resolve with aardvark)
+        ];
+
+        # DNS isolation for the IoT VLAN: tagged clients only get answers from
+        # local-zone/local-data, external names are refused instead of forwarded
+        # upstream. Per-IP exceptions for internet-allowed members below.
+        define-tag = ''"iot"'';
+        access-control-tag = [
+          ''${vars.net.sensei.iot-vlan.ipv4.subnet}/${vars.net.sensei.iot-vlan.ipv4.mask} iot''
         ];
       
 	      module-config = "'respip validator iterator'"; # respip-enables rpz blocklist. validator=enables dnssec. iterator=queries upstream, necessary.
@@ -79,7 +97,13 @@ in
         local-zone = [
           ''"${dnsDomain}." static'' # return nxdomain for internal domains so they dont leak outside
           ''"${domain}." static''
+          ''"." refuse'' # refuse everything else for iot-tagged clients (local-zone-tag below)
         ];
+        # the "." refuse zone above applies only to clients tagged iot
+        local-zone-tag = [ ''"." iot'' ];
+        # iot members with allow_out (same exceptions as the nftables forward
+        # chain) keep normal recursion
+        local-zone-override = map (ip: ''"." ${ip} transparent'') iotInternetIps;
 
         # Prevents upstream from returning private addresses, protects from DNS rebinding
         # Applies only to upstream responses, local-data overrides will not be affected.

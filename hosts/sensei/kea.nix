@@ -57,6 +57,7 @@
           pools = [ { pool = vars.net.sensei.iot-vlan.ipv4.dhcp_pool; } ];
           option-data = [
             { name = "routers"; data = vars.net.sensei.iot-vlan.ipv4.gateway; }
+            { name = "domain-name-servers"; data = vars.net.sensei.ipv4DNS; }
           ];
           reservations = map (m: {
             hw-address = m.mac;
