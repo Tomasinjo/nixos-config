@@ -13,7 +13,7 @@ in
         expose = "internal";
       };
       internet = false;
-      image = "ghcr.io/mr-karan/logchef:v2.8.3";
+      image = "ghcr.io/mr-karan/logchef:v2.9.0";
       mounts = [ "/data" ];
       environment = {
         LOGCHEF_SERVER__SECURE_COOKIE = "true";
