@@ -13,7 +13,7 @@ in
         expose = "internal";
       };
       internet = true;
-      image = "esphome/esphome:2026.11.2";
+      image = "esphome/esphome:2026.12.1";
       mounts = [ "/config" ];
       environment = { 
         ESPHOME_DASHBOARD_USE_PING = "true"; 
