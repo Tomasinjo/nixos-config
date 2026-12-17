@@ -21,7 +21,7 @@ in
         expose = "gatekeeper";
       };
       internet = true;  # internet radio
-      image = "ghcr.io/music-assistant/server:2.10.15";
+      image = "ghcr.io/music-assistant/server:2.11.0";
       mounts = [ "/data" ];
       environment = {
         "LOG_LEVEL" = "info"; # possible = critical, error, warning, info, debug, verbose
