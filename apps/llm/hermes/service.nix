@@ -13,7 +13,7 @@ in
         expose = "internal";
       };
       internet = true;
-      image = "nousresearch/hermes-agent:v0.23.6";
+      image = "nousresearch/hermes-agent:v1.0.6";
       mounts = [ "/opt/data" ];
       environment = {
         HERMES_DASHBOARD = "1";
