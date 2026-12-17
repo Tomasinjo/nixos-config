@@ -24,6 +24,7 @@ let
     { from = "frigate-app"; to = "home-assistant-mqtt"; port = 1883; }
     { from = "home-assistant-app"; to = "frigate-app"; port = 5000; }
     { from = "grafana-app"; to = "victoriametrics-app"; port = 9428; }
+    { from = "logchef-app"; to = "victoriametrics-app"; port = 9428; }
     { from = "appdaemon-app"; to = "home-assistant-app"; port = 8123; }
     { from = "appdaemon-app"; to = "home-assistant-mqtt"; port = 1883; }
     { from = "teslamate-app"; to = "home-assistant-mqtt"; port = 1883; }

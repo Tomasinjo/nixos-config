@@ -14,7 +14,11 @@ in
       };
       internet = false;
       image = "ghcr.io/mr-karan/logchef:v2.9.0";
-      mounts = [ "/data" ];
+      mounts = [ 
+        "data:/data"
+        "config/config.toml:/etc/logchef/config.toml"
+        #"config/provisioning.toml:/etc/logchef/provisioning.toml"
+      ];
       environment = {
         LOGCHEF_SERVER__SECURE_COOKIE = "true";
       };
