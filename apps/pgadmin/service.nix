@@ -13,7 +13,7 @@ in
         expose = "internal";
       };
       internet = false;
-      image = "dpage/pgadmin4:9.19";
+      image = "dpage/pgadmin4:9.20";
       mounts = [ "/var/lib/pgadmin" ];
       environment = {
         MFA_ENABLED = "false";
