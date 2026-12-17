@@ -13,7 +13,7 @@ in
         expose = "gatekeeper";
       };
       internet = true; # for imdb 
-      image = "lscr.io/linuxserver/radarr:7.0.3.10918-ls330";
+      image = "lscr.io/linuxserver/radarr:7.0.3.10918-ls331";
       mounts = [ "/config" ];
       extraMounts = [ "${vars.dir.hoarder_data}/media:/media" ];
       user = "";  # linuxserver image, sets user after startup using env
