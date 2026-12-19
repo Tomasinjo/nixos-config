@@ -47,7 +47,7 @@
     environment = {
       # use the list api instead of tag listings (ignores auth, too many requests errors)
       RENOVATE_X_DOCKER_HUB_TAGS_DISABLE = "1";
-      LOG_LEVEL = "info"; # info or debug
+      LOG_LEVEL = "debug"; # info or debug
     };
 
     credentials = {
