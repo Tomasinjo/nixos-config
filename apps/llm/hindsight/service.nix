@@ -17,7 +17,7 @@ in
         expose = "internal";
       };
       internet = true;  # inference provider
-      image = "images.hindsight.ai/hindsight:1.3.2";
+      image = "images.hindsight.ai/hindsight:1.3.3";
       mounts = [];
       environment = {
         HINDSIGHT_API_LLM_PROVIDER = "zai";
