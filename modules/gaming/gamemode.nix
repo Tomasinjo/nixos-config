@@ -29,6 +29,11 @@ in
     };
   };
 
+  # restart gamemoded daemon at every switch bc sometimes it hangs
+  systemd.user.services.gamemoded = {
+    restartTriggers = [ config.system.path ];
+  };
+
   # Polkit rule to allow gamemode's cpugovctl and procsysctl to run without password
   # Also allow starting/stopping the strata quadlet unit for the game mode scripts
   security.polkit.extraConfig = ''
