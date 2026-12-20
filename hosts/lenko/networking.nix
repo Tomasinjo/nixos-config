@@ -2,7 +2,7 @@
 
 {
   networking.hostName = vars.net.lenko.hostname;
-  networking.domain = vars.net.domain;
+  networking.domain = vars.net.internalDomain;
   
   networking.networkmanager.enable = true;
 

@@ -2,7 +2,7 @@
 
 {
   networking.hostName = vars.net.sensei.hostname;
-  networking.domain = vars.net.domain;
+  networking.domain = vars.net.internalDomain;
 
   # Enable systemd-networkd for configuration
   networking.useNetworkd = true;
@@ -145,7 +145,7 @@
           EmitDNS = true;  # include dns in RA, for slaac
           DNS = vars.net.sensei.ipv6DNS;
           EmitDomains = true; # include domain in RA, for slaac
-          Domains = vars.net.domain;
+          Domains = vars.net.internalDomain;
         };
         # include prefix information option in RA. wasn't included without it.
         ipv6Prefixes = [

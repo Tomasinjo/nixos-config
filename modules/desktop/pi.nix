@@ -59,6 +59,17 @@ in
               timeout = 60;
             };
 
+            grafana = {
+              command = "${pkgs.mcp-grafana}/bin/mcp-grafana";
+              env = {
+                GRAFANA_URL = "https://graf.${vars.net.domain}";
+                GRAFANA_SERVICE_ACCOUNT_TOKEN = "!sops -d --extract '[\"apps\"][\"grafana\"][\"mcp_token\"]' ${vars.dir.nixos_config}/secrets/apps.yaml | tr -d '\\n'";
+              };
+              description = "Query and manage Grafana dashboards, datasources, Prometheus/Loki data, alerting, incidents, annotations, and snapshots";
+              exposure = "codemode";
+              timeout = 120;
+            };
+
             playwright = {
               command = "${pkgs.playwright-mcp}/bin/playwright-mcp";
               args = [

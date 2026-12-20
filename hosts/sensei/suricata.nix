@@ -207,6 +207,17 @@
               }
             }
 
+            # DNS v3 events keep rrname/rrtype inside the dns.queries array;
+            # lift the first query's values into their own fields (dns.rrname, dns.rrtype)
+            if .event_type == "dns" && exists(.dns.queries[0]) {
+              if exists(.dns.queries[0].rrname) {
+                .dns.rrname = .dns.queries[0].rrname
+              }
+              if exists(.dns.queries[0].rrtype) {
+                .dns.rrtype = .dns.queries[0].rrtype
+              }
+            }
+
             # Helper for connection string: (src:port -> dst:port)
             conn = ""
             if exists(.src_ip) && exists(.dest_ip) {

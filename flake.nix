@@ -195,7 +195,7 @@
           };
         };
         zenki = {
-          hostname = "zenki.${vars.net.domain}";
+          hostname = "zenki.${vars.net.internalDomain}";
           sshUser = "root";
           groups = [ "server" "always-on" ];
           profiles.system = {
@@ -204,7 +204,7 @@
           };
         };
         sensei = {
-          hostname = "sensei.${vars.net.domain}";
+          hostname = "sensei.${vars.net.internalDomain}";
           sshUser = "root";
           groups = [ "infra" "always-on" ];
           profiles.system = {
@@ -213,7 +213,7 @@
           };
         };
         boarder = {
-          hostname = "boarder.${vars.net.domain}";
+          hostname = "boarder.${vars.net.internalDomain}";
           sshUser = "root";
           groups = [ "kiosk" "always-on" ];
           profiles.system = {
