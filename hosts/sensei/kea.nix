@@ -21,8 +21,8 @@
       valid-lifetime = 4000;
       
       option-data = [
-        { name = "domain-name"; data = vars.net.domain; }
-        { name = "domain-search"; data = vars.net.domain; }
+        { name = "domain-name"; data = vars.net.internalDomain; }
+        { name = "domain-search"; data = vars.net.internalDomain; }
         { name = "ntp-servers"; data = vars.net.sensei.ipv4DNS; }
         { name = "time-servers"; data = vars.net.sensei.ipv4DNS; }
         { name = "domain-name-servers"; data = "${vars.net.sensei.ipv4DNS}, 1.1.1.1"; }

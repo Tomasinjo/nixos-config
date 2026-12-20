@@ -6,11 +6,31 @@ let
   containers = getContainers {};
   dnsDomain = vars.net.zenki.containers.dnsDomain;
   domain = vars.net.domain;
+  internalDomain = vars.net.internalDomain;
 
-  # IoT members that are allowed to reach the internet from net.nix
-  iotInternetIps = map (m: m.ip) (
-    builtins.filter (m: (m.allow_out or false) == true)
-      (builtins.attrValues vars.net.sensei.iot-vlan.members)
+  # DNS records for all VLAN members defined in net.nix, including members
+  # without a MAC address (static-IP hosts that are not DHCP reservations).
+  vlanNames = [ "common-vlan" "guest-vlan" "iot-vlan" "server-vlan" "mgmt-vlan" "lab-vlan" ];
+  membersByVlan = lib.genAttrs vlanNames
+    (vlan: lib.attrValues (vars.net.sensei.${vlan}.members or {}));
+  members = lib.concatLists (lib.attrValues membersByVlan);
+  nonIotMembers = lib.concatLists (
+    lib.attrValues (removeAttrs membersByVlan [ "iot-vlan" ])
+  );
+  memberDnsRecords = lib.concatMap (m:
+    [ ''"${m.hostname}.${internalDomain}. IN A ${m.ip}"'']
+    ++ lib.optionals (m ? ipv6) [ ''"${m.hostname}.${internalDomain}. IN AAAA ${m.ipv6}"'' ]
+  ) members;
+
+  # Members explicitly allowed to reach the internet from net.nix
+  allowOutIps = map (m: m.ip) (
+    builtins.filter (m: (m.allow_out or false) == true) members
+  );
+
+  # Outside the IoT VLAN (which is default-closed below), tag members that
+  # explicitly set allow_out = false so they cannot resolve external names.
+  noOutIps = map (m: "${m.ip}/32") (
+    builtins.filter (m: (m.allow_out or null) == false) nonIotMembers
   );
 
   # traefik container, the reverse proxy all public service hostnames point to
@@ -61,49 +81,31 @@ in
           "${vars.net.zenki.containers.subnet} allow" # # allow containers to use dns (but that should be rare, they can resolve with aardvark)
         ];
 
-        # DNS isolation for the IoT VLAN: tagged clients only get answers from
+        # DNS isolation: tagged clients only get answers from
         # local-zone/local-data, external names are refused instead of forwarded
-        # upstream. Per-IP exceptions for internet-allowed members below.
+        # upstream. The IoT VLAN is default-closed; members in other VLANs are
+        # tagged if they explicitly set allow_out = false. Per-IP exceptions for
+        # internet-allowed members below.
         define-tag = ''"iot"'';
         access-control-tag = [
           ''${vars.net.sensei.iot-vlan.ipv4.subnet}/${vars.net.sensei.iot-vlan.ipv4.mask} iot''
-        ];
+        ] ++ map (ip: ''${ip} iot'') noOutIps;
       
 	      module-config = "'respip validator iterator'"; # respip-enables rpz blocklist. validator=enables dnssec. iterator=queries upstream, necessary.
 
-        local-data = [
-          ''"ha-int.${vars.net.domain}. IN A ${vars.net.zenki.server-vlan.ipv4Address}"''
-          ''"sensei.${vars.net.domain}. IN A ${vars.net.sensei.mgmt-vlan.ipv4.gateway}"''
-          ''"sensei.${vars.net.domain}. IN AAAA ${vars.net.sensei.mgmt-vlan.ipv6.gateway}"''
-          ''"pretikalo.${vars.net.domain}. IN A 192.168.99.2"''
-          ''"ap.${vars.net.domain}. IN A 192.168.99.101"''
-          ''"ap2.${vars.net.domain}. IN A 192.168.99.102"''
-          ''"zenki.${vars.net.domain}. IN A ${vars.net.zenki.server-vlan.ipv4Address}"''
-          ''"tv.${vars.net.domain}. IN A 192.168.30.211"''
-          ''"tv-box.${vars.net.domain}. IN A 192.168.10.160"''
-          ''"os.${vars.net.domain}. IN A 192.168.30.12"''
-          ''"printer.${vars.net.domain}. IN A 192.168.30.7"''
-          ''"tc.${vars.net.domain}. IN A 192.168.30.160"''
-          ''"reo-terasa_1.${vars.net.domain}. IN A 192.168.30.80"''
-          ''"reo-terasa_2.${vars.net.domain}. IN A 192.168.30.78"''
-          ''"reo-dvorisce.${vars.net.domain}. IN A 192.168.30.85"''
-          ''"reo-dnevna.${vars.net.domain}. IN A 192.168.30.56"''
-          ''"reo-jedilnica.${vars.net.domain}. IN A 192.168.30.57"''
-          ''"reo-sredina.${vars.net.domain}. IN A 192.168.30.58"''
-          ''"reo-doorbell.${vars.net.domain}. IN A 192.168.30.158"''
-          ''"boarder.${vars.net.domain}. IN A 192.168.10.164"''
-        ] ++ dnsRecords ++ publicDnsRecords;
+        local-data = memberDnsRecords ++ dnsRecords ++ publicDnsRecords;
 
         local-zone = [
+          ''"${internalDomain}." static''
           ''"${dnsDomain}." static'' # return nxdomain for internal domains so they dont leak outside
           ''"${domain}." static''
           ''"." refuse'' # refuse everything else for iot-tagged clients (local-zone-tag below)
         ];
         # the "." refuse zone above applies only to clients tagged iot
         local-zone-tag = [ ''"." iot'' ];
-        # iot members with allow_out (same exceptions as the nftables forward
+        # members with allow_out (same exceptions as the nftables forward
         # chain) keep normal recursion
-        local-zone-override = map (ip: ''"." ${ip} transparent'') iotInternetIps;
+        local-zone-override = map (ip: ''"." ${ip} transparent'') allowOutIps;
 
         # Prevents upstream from returning private addresses, protects from DNS rebinding
         # Applies only to upstream responses, local-data overrides will not be affected.
