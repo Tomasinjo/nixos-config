@@ -22,6 +22,7 @@ in
         MODEL = "UD-IQ4_XS";
         STRATA_SET = "idle-unload=3600";
         VISION = "off"; # has to be off so lazy_load works. Monitor https://github.com/Niko1221/Strata/pull/9115
+        PARALLEL = "1"; # less system ram
       };
       secrets = {
         API_KEY = "apps/strata/app/api_key";
