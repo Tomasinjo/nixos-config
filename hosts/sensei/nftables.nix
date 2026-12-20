@@ -135,7 +135,7 @@ in
                 iifname "${vars.net.sensei.common-vlan.name}" ip6 daddr ${cip6 "traefik-app"} accept
 
                 # Speakers to MA
-                iifname "${vars.net.sensei.common-vlan.name}" ip saddr { 192.168.10.152, 192.168.10.154 } ip daddr ${cip4 "music-assistant-app"} tcp dport 8097 accept 
+                iifname "${vars.net.sensei.common-vlan.name}" ip saddr { ${vars.net.sensei.common-vlan.members.pergola_polk.ip}, ${vars.net.sensei.common-vlan.members.dnevna_polk.ip} } ip daddr ${cip4 "music-assistant-app"} tcp dport 8097 accept 
 
                 iifname "${vars.net.sensei.common-vlan.name}" ip  daddr ${vars.net.zenki.containers.subnet}  drop
                 iifname "${vars.net.sensei.common-vlan.name}" ip6 daddr ${vars.net.zenki.containers.subnet6} drop
@@ -150,7 +150,7 @@ in
                 ############ IoT ############
 
                 # shelly 3EM to HA
-                iifname "${vars.net.sensei.iot-vlan.name}" ip saddr 192.168.30.77 ip daddr ${cip4 "home-assistant-app"} tcp dport 5683 accept
+                iifname "${vars.net.sensei.iot-vlan.name}" ip saddr ${vars.net.sensei.iot-vlan.members.shelly_3EM.ip} ip daddr ${cip4 "home-assistant-app"} tcp dport 5683 accept
 
                 # mqtt clients to mosquitto
                 iifname "${vars.net.sensei.iot-vlan.name}" ip daddr ${cip4 "home-assistant-mqtt"} tcp dport 1883 accept
@@ -186,7 +186,7 @@ in
                 iifname "ppp0" ip6 daddr ${cip6 "qbittorrent-app"} udp dport 51413 accept
 
                 # music assistant to speakers
-                iifname "${vars.net.sensei.server-vlan.name}" ip saddr ${cip4 "music-assistant-app"} ip daddr { 192.168.10.152, 192.168.10.154 } accept
+                iifname "${vars.net.sensei.server-vlan.name}" ip saddr ${cip4 "music-assistant-app"} ip daddr { ${vars.net.sensei.common-vlan.members.pergola_polk.ip}, ${vars.net.sensei.common-vlan.members.dnevna_polk.ip} } accept
 
                 # home assistant everywhere
                 iifname ${vars.net.sensei.server-vlan.name} ip  saddr ${cip4 "home-assistant-app"} accept
@@ -196,7 +196,7 @@ in
                 iifname ${vars.net.sensei.server-vlan.name} ip saddr ${cip4 "esphome-app"} oifname "${vars.net.sensei.iot-vlan.name}" accept
 
                 # frigate to cameras
-                iifname ${vars.net.sensei.server-vlan.name} ip saddr ${cip4 "frigate-app"} ip daddr { 192.168.30.78, 192.168.30.80, 192.168.30.85, 192.168.30.56, 192.168.30.57, 192.168.30.58, 192.168.30.158 } accept
+                iifname ${vars.net.sensei.server-vlan.name} ip saddr ${cip4 "frigate-app"} ip daddr { ${vars.net.sensei.iot-vlan.members.reo-terasa_2.ip}, ${vars.net.sensei.iot-vlan.members.reo-terasa_1.ip}, ${vars.net.sensei.iot-vlan.members.reo-dvorisce.ip}, ${vars.net.sensei.iot-vlan.members.reo-dnevna.ip}, ${vars.net.sensei.iot-vlan.members.reo-jedilnica.ip}, ${vars.net.sensei.iot-vlan.members.reo-sredina.ip}, ${vars.net.sensei.iot-vlan.members.doorbell.ip} } accept
                 
                 # allow outbound, based on podman labels
                 ip  saddr { ${containers_allow_out_ip4} } oifname "ppp0" accept

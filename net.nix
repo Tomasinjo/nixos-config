@@ -36,6 +36,8 @@
           boarder    = { mac = "d4:f3:2d:81:20:d6"; ip = "192.168.10.164"; hostname = "boarder"; };
           t14g6_wifi = { mac = "10:f6:0a:db:d6:fc"; ip = "192.168.10.188"; hostname = "t14g6_wifi"; };
           t14g6      = { mac = "e8:80:88:d3:7e:0d"; ip = "192.168.10.186"; hostname = "t14g6"; };
+          pergola_polk = { mac = "94:4f:4c:03:5d:2c"; ip = "192.168.10.152"; hostname = "pergola_polk"; };
+          dnevna_polk  = { mac = "b0:1f:81:3e:62:b5"; ip = "192.168.10.154"; hostname = "dnevna_polk"; };
         };
       };
       guest-vlan = {
