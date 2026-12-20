@@ -63,6 +63,7 @@ let
 in
 {
   networking.hostName = vars.net.zenki.hostname;
+  networking.domain = vars.net.internalDomain;
   networking.useNetworkd = true;
   networking.useDHCP = false;
 

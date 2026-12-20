@@ -2,7 +2,7 @@
 
 {
   networking.hostName = vars.net.boarder.hostname;
-  networking.domain = vars.net.domain;
+  networking.domain = vars.net.internalDomain;
   
   networking.networkmanager.enable = true;
 
