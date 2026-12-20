@@ -8,6 +8,41 @@ let
   domain = vars.net.domain;
   internalDomain = vars.net.internalDomain;
 
+  # Convert an IPv4 address into its in-addr.arpa reverse-DNS name.
+  reverseIpv4 = ip:
+    let octets = lib.splitString "." ip;
+    in "${lib.concatStringsSep "." (lib.reverseList octets)}.in-addr.arpa.";
+
+  # Expand an IPv6 address into 8 hextets so it can be reversed into ip6.arpa.
+  ipv6Hextets = ip:
+    let
+      parts = lib.splitString "::" ip;
+      splitPart = s: if s == "" then [] else lib.splitString ":" s;
+      left = splitPart (builtins.elemAt parts 0);
+      right = if builtins.length parts > 1 then splitPart (builtins.elemAt parts 1) else [];
+      missing = 8 - builtins.length left - builtins.length right;
+    in left ++ lib.replicate missing "0" ++ right;
+
+  # Nibble-reversed labels for hextets (most-significant hextet first).
+  ipv6Labels = hextets:
+    lib.reverseList (lib.concatMap (hextet:
+      lib.stringToCharacters
+        (lib.fixedWidthString 4 "0" (lib.toLower hextet))
+    ) hextets);
+
+  reverseIpv6 = ip:
+    "${lib.concatStringsSep "." (ipv6Labels (ipv6Hextets ip))}.ip6.arpa.";
+
+  # Reverse-DNS zone for an IPv6 /64 prefix.
+  reverseIpv6Zone64 = subnet:
+    let prefixHextets = lib.take 4 (ipv6Hextets (lib.head (lib.splitString "/" subnet)));
+    in "${lib.concatStringsSep "." (ipv6Labels prefixHextets)}.ip6.arpa.";
+
+  # Reverse-DNS zone for an IPv4 subnet/mask pair (assuming octet-aligned masks).
+  reverseIpv4Zone = subnet: mask:
+    let octets = lib.take (builtins.div (lib.toInt mask) 8) (lib.splitString "." subnet);
+    in "${lib.concatStringsSep "." (lib.reverseList octets)}.in-addr.arpa.";
+
   # DNS records for all VLAN members defined in net.nix, including members
   # without a MAC address (static-IP hosts that are not DHCP reservations).
   vlanNames = [ "common-vlan" "guest-vlan" "iot-vlan" "server-vlan" "mgmt-vlan" "lab-vlan" ];
@@ -19,7 +54,11 @@ let
   );
   memberDnsRecords = lib.concatMap (m:
     [ ''"${m.hostname}.${internalDomain}. IN A ${m.ip}"'']
-    ++ lib.optionals (m ? ipv6) [ ''"${m.hostname}.${internalDomain}. IN AAAA ${m.ipv6}"'' ]
+    ++ [ ''"${reverseIpv4 m.ip} IN PTR ${m.hostname}.${internalDomain}."'']
+    ++ lib.optionals (m ? ipv6) [
+      ''"${m.hostname}.${internalDomain}. IN AAAA ${m.ipv6}"''
+      ''"${reverseIpv6 m.ipv6} IN PTR ${m.hostname}.${internalDomain}."''
+    ]
   ) members;
 
   # Members explicitly allowed to reach the internet from net.nix
@@ -55,7 +94,27 @@ let
     lib.mapAttrsToList (_: c: [
       ''"${c.labels."dns.name"}.${dnsDomain}. IN A ${c.labels."address.ipv4"}"''
       ''"${c.labels."dns.name"}.${dnsDomain}. IN AAAA ${c.labels."address.ipv6"}"''
+      ''"${reverseIpv4 c.labels."address.ipv4"} IN PTR ${c.labels."dns.name"}.${dnsDomain}."''
+      ''"${reverseIpv6 c.labels."address.ipv6"} IN PTR ${c.labels."dns.name"}.${dnsDomain}."''
     ]) containers
+  );
+
+  # Reverse zones keep private IP reverse lookups local (answers come from
+  # local-data, missing PTRs return NXDOMAIN instead of leaking upstream).
+  reverseZones = lib.unique (
+    lib.concatMap (vlan:
+      let v = vars.net.sensei.${vlan};
+      in [
+        (reverseIpv4Zone v.ipv4.subnet v.ipv4.mask)
+        (reverseIpv6Zone64 v.ipv6.subnet)
+      ]
+    ) vlanNames
+    ++ [
+      (reverseIpv4Zone
+        (lib.head (lib.splitString "/" vars.net.zenki.containers.subnet))
+        (builtins.elemAt (lib.splitString "/" vars.net.zenki.containers.subnet) 1))
+      (reverseIpv6Zone64 vars.net.zenki.containers.subnet6)
+    ]
   );
 in
 {
@@ -100,7 +159,7 @@ in
           ''"${dnsDomain}." static'' # return nxdomain for internal domains so they dont leak outside
           ''"${domain}." static''
           ''"." refuse'' # refuse everything else for iot-tagged clients (local-zone-tag below)
-        ];
+        ] ++ map (zone: ''"${zone}" static'') reverseZones;
         # the "." refuse zone above applies only to clients tagged iot
         local-zone-tag = [ ''"." iot'' ];
         # members with allow_out (same exceptions as the nftables forward
