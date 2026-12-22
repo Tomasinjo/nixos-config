@@ -125,13 +125,40 @@ let
     )
   );
 
-  hostnameTable = pkgs.writeText "vector-suricata-hostnames.csv" (
+  rawHostnameTable = pkgs.writeText "vector-suricata-hostnames-raw.csv" (
     "ip,hostname\n"
     + lib.concatStringsSep "\n" (
       lib.mapAttrsToList (ip: hostname: "${ip},${hostname}") hostnameByIp
     )
     + "\n"
   );
+
+  # Suricata logs IPv6 addresses in fully expanded form (with leading zeroes),
+  # while net.nix/oci-framework use compressed notation. Normalize every IPv6
+  # entry to the same exploded form so enrichment lookups match.
+  normalizeHostnameTable = pkgs.writeText "normalize-vector-hostnames.py" ''
+    import csv
+    import ipaddress
+    import sys
+
+    with open(sys.argv[1], newline="") as src, open(sys.argv[2], "w", newline="") as dst:
+        reader = csv.DictReader(src)
+        writer = csv.DictWriter(dst, fieldnames=["ip", "hostname"], lineterminator="\n")
+        writer.writeheader()
+        for row in reader:
+            ip = row["ip"].strip()
+            try:
+                ip = ipaddress.ip_address(ip).exploded
+            except ValueError:
+                pass
+            writer.writerow({"ip": ip, "hostname": row["hostname"]})
+  '';
+
+  hostnameTable = pkgs.runCommand "vector-suricata-hostnames.csv" {
+    nativeBuildInputs = [ pkgs.python3 ];
+  } ''
+    python3 ${normalizeHostnameTable} ${rawHostnameTable} "$out"
+  '';
 in
 {
   services.suricata = {
