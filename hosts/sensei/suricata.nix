@@ -3,6 +3,7 @@
   pkgs,
   lib,
   vars,
+  inputs,
   ...
 }:
 
@@ -97,9 +98,30 @@ let
       ]
     );
 
+  # Podman containers are defined on zenki by oci-framework; use their
+  # container names as hostnames for the static IPv4/IPv6 labels.
+  getContainers = import ../../helpers/get-containers.nix { inherit inputs lib; };
+  containerHosts = lib.concatLists (
+    lib.mapAttrsToList (
+      name: container:
+      lib.optionals (container.labels ? "address.ipv4") [
+        {
+          ip = container.labels."address.ipv4";
+          hostname = name;
+        }
+      ]
+      ++ lib.optionals (container.labels ? "address.ipv6") [
+        {
+          ip = container.labels."address.ipv6";
+          hostname = name;
+        }
+      ]
+    ) (getContainers { })
+  );
+
   hostnameByIp = lib.listToAttrs (
     map (entry: lib.nameValuePair entry.ip entry.hostname) (
-      memberHosts ++ vlanAliases ++ extraAliases
+      memberHosts ++ vlanAliases ++ extraAliases ++ containerHosts
     )
   );
 in
