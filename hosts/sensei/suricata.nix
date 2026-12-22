@@ -124,6 +124,14 @@ let
       memberHosts ++ vlanAliases ++ extraAliases ++ containerHosts
     )
   );
+
+  hostnameTable = pkgs.writeText "vector-suricata-hostnames.csv" (
+    "ip,hostname\n"
+    + lib.concatStringsSep "\n" (
+      lib.mapAttrsToList (ip: hostname: "${ip},${hostname}") hostnameByIp
+    )
+    + "\n"
+  );
 in
 {
   services.suricata = {
@@ -279,9 +287,14 @@ in
 
   users.users.suricata.extraGroups = [ "vector" ];
 
-  systemd.services.vector.serviceConfig = {
-    RuntimeDirectory = "vector";
-    RuntimeDirectoryMode = "0755";
+  systemd.services.vector = {
+    serviceConfig = {
+      RuntimeDirectory = "vector";
+      RuntimeDirectoryMode = "0755";
+    };
+    # Vector loads enrichment tables at startup; restart when the IP -> hostname
+    # table changes (e.g. when containers or net.nix members are added).
+    restartTriggers = [ hostnameTable ];
   };
 
   # Allow Suricata's sandbox to access /run/vector
@@ -289,13 +302,9 @@ in
     ReadWritePaths = [ "/run/vector" ];
   };
 
-  # Lookup table for Vector enrichment: internal IP -> hostname from net.nix.
-  environment.etc."vector/suricata-hostnames.csv".text =
-    "ip,hostname\n"
-    + lib.concatStringsSep "\n" (
-      lib.mapAttrsToList (ip: hostname: "${ip},${hostname}") hostnameByIp
-    )
-    + "\n";
+  # Lookup table for Vector enrichment: internal IP -> hostname from net.nix
+  # and oci-framework containers.
+  environment.etc."vector/suricata-hostnames.csv".source = hostnameTable;
 
   services.vector = {
     enable = true;
