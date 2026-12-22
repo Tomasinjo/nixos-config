@@ -10,6 +10,98 @@ let
   # Capture traffic to non-internal destinations, plus DNS requests to and
   # responses from sensei (both IP families) so resolved/refused results are logged.
   bpfBase = "((not dst net 192.168.0.0/16 and not dst net ${vars.net.sensei.ipv6_prefix} and not dst net ${vars.net.zenki.containers.subnet}) or (dst host ${vars.net.sensei.ipv4DNS} and dst port 53) or (dst host ${vars.net.sensei.ipv6DNS} and dst port 53) or (src host ${vars.net.sensei.ipv4DNS} and src port 53) or (src host ${vars.net.sensei.ipv6DNS} and src port 53)) and not dst ${vars.net.sensei.ipv4_public} and not dst net 224.0.0.0/4";
+
+  senseiHostname = vars.net.sensei.hostname;
+
+  # All VLAN definitions that carry a member table in net.nix.
+  vlansWithMembers = lib.filterAttrs (
+    _: vlan: builtins.isAttrs vlan && vlan ? members
+  ) vars.net.sensei;
+
+  # IP -> hostname entries from every VLAN member in net.nix (IPv4 + IPv6).
+  memberHosts = lib.concatMap (
+    vlan:
+    lib.concatMap (
+      member:
+      lib.optionals (member ? hostname && member ? ip) [
+        {
+          ip = member.ip;
+          hostname = member.hostname;
+        }
+      ]
+      ++ lib.optionals (member ? hostname && member ? ipv6) [
+        {
+          ip = member.ipv6;
+          hostname = member.hostname;
+        }
+      ]
+    ) (lib.attrValues vlan.members)
+  ) (lib.attrValues vlansWithMembers);
+
+  # VLAN gateways and the DNS listeners belong to sensei.
+  vlanAliases = lib.concatMap (
+    vlan:
+    lib.optionals (vlan ? ipv4 && vlan.ipv4 ? gateway) [
+      {
+        ip = vlan.ipv4.gateway;
+        hostname = senseiHostname;
+      }
+    ]
+    ++ lib.optionals (vlan ? ipv6 && vlan.ipv6 ? gateway) [
+      {
+        ip = vlan.ipv6.gateway;
+        hostname = senseiHostname;
+      }
+    ]
+  ) (lib.attrValues (lib.filterAttrs (_: vlan: builtins.isAttrs vlan) vars.net.sensei));
+
+  extraAliases =
+    lib.optionals (vars.net.sensei ? ipv4DNS) [
+      {
+        ip = vars.net.sensei.ipv4DNS;
+        hostname = senseiHostname;
+      }
+    ]
+    ++ lib.optionals (vars.net.sensei ? ipv6DNS) [
+      {
+        ip = vars.net.sensei.ipv6DNS;
+        hostname = senseiHostname;
+      }
+    ]
+    ++ lib.optionals (vars.net.zenki ? "server-vlan") (
+      lib.optionals (vars.net.zenki."server-vlan" ? ipv4Address) [
+        {
+          ip = vars.net.zenki."server-vlan".ipv4Address;
+          hostname = vars.net.zenki.hostname;
+        }
+      ]
+      ++ lib.optionals (vars.net.zenki."server-vlan" ? ipv6Address) [
+        {
+          ip = vars.net.zenki."server-vlan".ipv6Address;
+          hostname = vars.net.zenki.hostname;
+        }
+      ]
+    )
+    ++ lib.optionals (vars.net.zenki ? "lab-vlan") (
+      lib.optionals (vars.net.zenki."lab-vlan" ? ipv4Address) [
+        {
+          ip = vars.net.zenki."lab-vlan".ipv4Address;
+          hostname = vars.net.zenki.hostname;
+        }
+      ]
+      ++ lib.optionals (vars.net.zenki."lab-vlan" ? ipv6Address) [
+        {
+          ip = vars.net.zenki."lab-vlan".ipv6Address;
+          hostname = vars.net.zenki.hostname;
+        }
+      ]
+    );
+
+  hostnameByIp = lib.listToAttrs (
+    map (entry: lib.nameValuePair entry.ip entry.hostname) (
+      memberHosts ++ vlanAliases ++ extraAliases
+    )
+  );
 in
 {
   services.suricata = {
@@ -175,9 +267,32 @@ in
     ReadWritePaths = [ "/run/vector" ];
   };
 
+  # Lookup table for Vector enrichment: internal IP -> hostname from net.nix.
+  environment.etc."vector/suricata-hostnames.csv".text =
+    "ip,hostname\n"
+    + lib.concatStringsSep "\n" (
+      lib.mapAttrsToList (ip: hostname: "${ip},${hostname}") hostnameByIp
+    )
+    + "\n";
+
   services.vector = {
     enable = true;
     settings = {
+      enrichment_tables.suricata_hostnames = {
+        type = "file";
+        file = {
+          path = "/etc/vector/suricata-hostnames.csv";
+          encoding = {
+            type = "csv";
+            include_headers = true;
+          };
+        };
+        schema = {
+          ip = "string";
+          hostname = "string";
+        };
+      };
+
       sources = {
         suricata_socket = {
           type = "socket";
@@ -203,6 +318,20 @@ in
             .service = "suricata"
             .host = get_hostname!()
             .event_type = to_string!(.event_type || "unknown")
+
+            # Resolve internal source/destination IPs to hostnames from net.nix
+            if exists(.src_ip) {
+              src_hosts, src_err = get_enrichment_table_record("suricata_hostnames", {"ip": to_string!(.src_ip)})
+              if src_err == null {
+                .src_hostname = src_hosts.hostname
+              }
+            }
+            if exists(.dest_ip) {
+              dest_hosts, dest_err = get_enrichment_table_record("suricata_hostnames", {"ip": to_string!(.dest_ip)})
+              if dest_err == null {
+                .dest_hostname = dest_hosts.hostname
+              }
+            }
 
             # Parse timestamp into strict RFC3339 for VictoriaLogs
             if exists(.timestamp) {
