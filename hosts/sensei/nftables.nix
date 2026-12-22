@@ -98,6 +98,10 @@ in
                 ip6 daddr ${vars.net.sensei.ipv6DNS} udp dport { 53, 123 } accept
 
                 ############ IoT ############
+                # IoT clients may query sensei's unbound for internal names; external
+                # names are tagged iot and REFUSED there. NTP is provided by sensei too.
+                iifname ${vars.net.sensei.iot-vlan.name} ip daddr ${vars.net.sensei.ipv4DNS} udp dport { 53, 123 } accept
+                iifname ${vars.net.sensei.iot-vlan.name} ip daddr ${vars.net.sensei.ipv4DNS} tcp dport 53 accept
                 iifname ${vars.net.sensei.iot-vlan.name} drop
 
                 ############ mgmt on LACP interface ############

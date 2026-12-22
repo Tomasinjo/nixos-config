@@ -7,9 +7,9 @@
 }:
 
 let
-  # Capture traffic to non-internal destinations, plus DNS queries to sensei
-  # (both IP families) so true container source IPs are visible in DNS events.
-  bpfBase = "((not dst net 192.168.0.0/16 and not dst net ${vars.net.sensei.ipv6_prefix}) or (dst host ${vars.net.sensei.ipv4DNS} and dst port 53) or (dst host ${vars.net.sensei.ipv6DNS} and dst port 53)) and not dst net ${vars.net.zenki.containers.subnet} and not dst ${vars.net.sensei.ipv4_public} and not dst net 224.0.0.0/4";
+  # Capture traffic to non-internal destinations, plus DNS requests to and
+  # responses from sensei (both IP families) so resolved/refused results are logged.
+  bpfBase = "((not dst net 192.168.0.0/16 and not dst net ${vars.net.sensei.ipv6_prefix} and not dst net ${vars.net.zenki.containers.subnet}) or (dst host ${vars.net.sensei.ipv4DNS} and dst port 53) or (dst host ${vars.net.sensei.ipv6DNS} and dst port 53) or (src host ${vars.net.sensei.ipv4DNS} and src port 53) or (src host ${vars.net.sensei.ipv6DNS} and src port 53)) and not dst ${vars.net.sensei.ipv4_public} and not dst net 224.0.0.0/4";
 in
 {
   services.suricata = {
@@ -243,7 +243,16 @@ in
             if .event_type == "alert" {
               ._msg = to_string!(.alert.signature || "Alert") + conn
             } else if .event_type == "dns" {
-              ._msg = "DNS " + to_string!(.dns.type || "QUERY") + " " + to_string!(.dns.rrname || "") + conn
+              dns_msg = "DNS " + to_string!(.dns.type || "QUERY") + " " + to_string!(.dns.rrname || "") + conn
+              if .dns.type == "response" {
+                if exists(.dns.rcode) {
+                  dns_msg = dns_msg + " rcode=" + to_string!(.dns.rcode)
+                }
+                if exists(.dns.answers[0].rdata) {
+                  dns_msg = dns_msg + " answer=" + to_string!(.dns.answers[0].rdata)
+                }
+              }
+              ._msg = dns_msg
             } else if .event_type == "http" {
               ._msg = "HTTP " + to_string!(.http.http_method || "REQ") + " " + to_string!(.http.hostname || "") + to_string!(.http.url || "") + conn
             } else if .event_type == "tls" {
