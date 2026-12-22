@@ -28,8 +28,8 @@ in
       ];
       environment = {
         RAILS_ENV = "production";
-        REDIS_URL = "redis://${svc.containerName "redis"}:6379";
-        DATABASE_HOST = svc.containerName "db";
+        REDIS_URL = "redis://${oci.dns (svc.containerName "redis")}:6379";
+        DATABASE_HOST = oci.dns (svc.containerName "db");
         DATABASE_PORT = "5432";
         DATABASE_USERNAME = dbUser;
         DATABASE_NAME = dbName;
@@ -99,8 +99,8 @@ in
       ];
       environment = {
         RAILS_ENV = "production";
-        REDIS_URL = "redis://${svc.containerName "redis"}:6379";
-        DATABASE_HOST = svc.containerName "db";
+        REDIS_URL = "redis://${oci.dns (svc.containerName "redis")}:6379";
+        DATABASE_HOST = oci.dns (svc.containerName "db");
         DATABASE_PORT = "5432";
         DATABASE_USERNAME = dbUser;
         DATABASE_NAME = dbName;

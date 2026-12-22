@@ -6,6 +6,11 @@
   ...
 }:
 
+let
+  # Capture traffic to non-internal destinations, plus DNS queries to sensei
+  # (both IP families) so true container source IPs are visible in DNS events.
+  bpfBase = "((not dst net 192.168.0.0/16 and not dst net ${vars.net.sensei.ipv6_prefix}) or (dst host ${vars.net.sensei.ipv4DNS} and dst port 53) or (dst host ${vars.net.sensei.ipv6DNS} and dst port 53)) and not dst net ${vars.net.zenki.containers.subnet} and not dst ${vars.net.sensei.ipv4_public} and not dst net 224.0.0.0/4";
+in
 {
   services.suricata = {
     enable = true;
@@ -60,7 +65,7 @@
       af-packet = [
         {
           interface = vars.net.sensei.common-vlan.name; # vlan 10
-          bpf-filter = "(not dst net 192.168.0.0/16 or (dst host 192.168.99.10 and dst port 53)) and not dst net ${vars.net.zenki.containers.subnet} and not dst ${vars.net.sensei.ipv4_public} and not dst net ${vars.net.sensei.ipv6_prefix} and not dst net 224.0.0.0/4";
+          bpf-filter = bpfBase;
           threads = "auto";
           cluster-id = 10;
           cluster-type = "cluster_flow";
@@ -70,7 +75,7 @@
         }
         {
           interface = vars.net.sensei.iot-vlan.name; # vlan 30
-          bpf-filter = "(not dst net 192.168.0.0/16 or (dst host 192.168.99.10 and dst port 53)) and not dst net ${vars.net.zenki.containers.subnet} and not dst ${vars.net.sensei.ipv4_public} and not dst net ${vars.net.sensei.ipv6_prefix} and not dst net 224.0.0.0/4";
+          bpf-filter = bpfBase;
           threads = "auto";
           cluster-id = 30;
           cluster-type = "cluster_flow";
@@ -80,7 +85,7 @@
         }
         {
           interface = vars.net.sensei.server-vlan.name; # vlan 40
-          bpf-filter = "(not dst net 192.168.0.0/16 or (dst host 192.168.99.10 and dst port 53)) and not dst net ${vars.net.zenki.containers.subnet} and not dst ${vars.net.sensei.ipv4_public} and not dst net ${vars.net.sensei.ipv6_prefix} and not port 51413 and not dst net 224.0.0.0/4";
+          bpf-filter = "(${bpfBase}) and not port 51413";
           threads = "auto";
           cluster-id = 40;
           cluster-type = "cluster_flow";

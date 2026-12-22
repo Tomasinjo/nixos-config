@@ -31,7 +31,7 @@ in
       image = "ghcr.io/tomasinjo/barcode-to-grocy:1.4.3";
       mounts = [ "/app/data" ];
       environment = {
-        GROCY_BASE_URL = "http://${svc.containerName "app"}";
+        GROCY_BASE_URL = "http://${oci.dns (svc.containerName "app")}";
         GROCY_VERIFY_TLS = "false";
         APP_LOG_FILE = ""; # log to stdout
         LOG_LEVEL = "DEBUG";

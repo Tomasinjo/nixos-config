@@ -26,7 +26,7 @@ in
         MB_DB_DBNAME = dbName;
         MB_DB_PORT = "5432";
         MB_DB_USER = dbUser;
-        MB_DB_HOST = svc.containerName "db";
+        MB_DB_HOST = oci.dns (svc.containerName "db");
       };
       secrets = { 
         MB_DB_PASS = "apps/metabase/db/password";

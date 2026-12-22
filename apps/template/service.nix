@@ -54,7 +54,7 @@ in
       mounts = [];
       #extraMounts = [];
       environment = {
-        DATABASE_HOST = svc.containerName "db";
+        DATABASE_HOST = oci.dns (svc.containerName "db");
       };
       secrets = { 
         ENCRYPTION_KEY = "apps/XXXX/app/key";

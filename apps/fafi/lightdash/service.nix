@@ -21,7 +21,7 @@ in
       image = "lightdash/lightdash:3.259.1";
       mounts = [ "/usr/app/dbt" ];
       environment = {
-        PGHOST = "${svc.containerName "db"}";
+        PGHOST = oci.dns (svc.containerName "db");
         PGPORT = "5432";
         PGUSER = dbUser;
         PGDATABASE = dbName;

@@ -110,6 +110,12 @@ in
                 iifname "wg0" ip6 daddr ${vars.net.sensei.mgmt-vlan.ipv6.gateway} tcp dport 22 accept
 
 
+                ############ Podman containers -> DNS ############
+                iifname "${vars.net.sensei.server-vlan.name}" ip  saddr ${vars.net.zenki.containers.subnet} ip  daddr ${vars.net.sensei.ipv4DNS} udp dport 53 accept
+                iifname "${vars.net.sensei.server-vlan.name}" ip  saddr ${vars.net.zenki.containers.subnet} ip  daddr ${vars.net.sensei.ipv4DNS} tcp dport 53 accept
+                iifname "${vars.net.sensei.server-vlan.name}" ip6 saddr ${vars.net.zenki.containers.subnet6} ip6 daddr ${vars.net.sensei.ipv6DNS} udp dport 53 accept
+                iifname "${vars.net.sensei.server-vlan.name}" ip6 saddr ${vars.net.zenki.containers.subnet6} ip6 daddr ${vars.net.sensei.ipv6DNS} tcp dport 53 accept
+
                 ############ From server ############
                 ip saddr ${vars.net.zenki.server-vlan.ipv4Address} ip daddr ${vars.net.sensei.mgmt-vlan.ipv4.gateway} udp dport 514 accept
 
