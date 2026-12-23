@@ -13,7 +13,7 @@ in
         expose = "internal";
       };
       internet = true;
-      image = "grafana/grafana:13.4.0";
+      image = "grafana/grafana:13.4.1";
       mounts = [ "/var/lib/grafana" ];
       environment = {
         GF_SERVER_ROOT_URL = "https://graf.${vars.net.domain}/";
