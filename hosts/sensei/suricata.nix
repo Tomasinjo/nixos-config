@@ -10,8 +10,8 @@
 let
   # Capture traffic to non-internal destinations, plus DNS requests to and
   # responses from sensei (both IP families) so resolved/refused results are logged.
+  # bpfBase = "((not dst net 192.168.0.0/16 and not dst net ${vars.net.sensei.ipv6_prefix} and not dst net ${vars.net.zenki.containers.subnet}) or (dst host ${vars.net.sensei.ipv4DNS} and dst port 53) or (dst host ${vars.net.sensei.ipv6DNS} and dst port 53) or (src host ${vars.net.sensei.ipv4DNS} and src port 53) or (src host ${vars.net.sensei.ipv6DNS} and src port 53)) and not dst ${vars.net.sensei.ipv4_public} and not dst net 224.0.0.0/4";
   bpfBase = "((not dst net 192.168.0.0/16 and not dst net ${vars.net.sensei.ipv6_prefix} and not dst net ${vars.net.zenki.containers.subnet}) or (dst host ${vars.net.sensei.ipv4DNS} and dst port 53) or (dst host ${vars.net.sensei.ipv6DNS} and dst port 53) or (src host ${vars.net.sensei.ipv4DNS} and src port 53) or (src host ${vars.net.sensei.ipv6DNS} and src port 53)) and not dst ${vars.net.sensei.ipv4_public} and not dst net 224.0.0.0/4";
-
   senseiHostname = vars.net.sensei.hostname;
 
   # All VLAN definitions that carry a member table in net.nix.
@@ -214,7 +214,7 @@ in
       af-packet = [
         {
           interface = vars.net.sensei.common-vlan.name; # vlan 10
-          bpf-filter = bpfBase;
+          #bpf-filter = bpfBase;
           threads = "auto";
           cluster-id = 10;
           cluster-type = "cluster_flow";
@@ -224,7 +224,7 @@ in
         }
         {
           interface = vars.net.sensei.iot-vlan.name; # vlan 30
-          bpf-filter = bpfBase;
+          bpf-filter = "not port 554";
           threads = "auto";
           cluster-id = 30;
           cluster-type = "cluster_flow";
@@ -234,7 +234,7 @@ in
         }
         {
           interface = vars.net.sensei.server-vlan.name; # vlan 40
-          bpf-filter = "(${bpfBase}) and not port 51413";
+          bpf-filter = "not port 51413";
           threads = "auto";
           cluster-id = 40;
           cluster-type = "cluster_flow";
