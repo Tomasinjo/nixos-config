@@ -137,7 +137,8 @@ in
         access-control = [
           "192.168.0.0/16 allow"
           "${vars.net.sensei.ipv6_prefix} allow"
-          "${vars.net.zenki.containers.subnet} allow" # # allow containers to use dns (but that should be rare, they can resolve with aardvark)
+          "${vars.net.zenki.containers.subnet} allow" # containers query unbound directly
+          "${vars.net.zenki.containers.subnet6} allow"
         ];
 
         # DNS isolation: tagged clients only get answers from

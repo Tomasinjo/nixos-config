@@ -3,9 +3,163 @@
   pkgs,
   lib,
   vars,
+  inputs,
   ...
 }:
 
+let
+  # Capture traffic to non-internal destinations, plus DNS requests to and
+  # responses from sensei (both IP families) so resolved/refused results are logged.
+  # bpfBase = "((not dst net 192.168.0.0/16 and not dst net ${vars.net.sensei.ipv6_prefix} and not dst net ${vars.net.zenki.containers.subnet}) or (dst host ${vars.net.sensei.ipv4DNS} and dst port 53) or (dst host ${vars.net.sensei.ipv6DNS} and dst port 53) or (src host ${vars.net.sensei.ipv4DNS} and src port 53) or (src host ${vars.net.sensei.ipv6DNS} and src port 53)) and not dst ${vars.net.sensei.ipv4_public} and not dst net 224.0.0.0/4";
+  bpfBase = "((not dst net 192.168.0.0/16 and not dst net ${vars.net.sensei.ipv6_prefix} and not dst net ${vars.net.zenki.containers.subnet}) or (dst host ${vars.net.sensei.ipv4DNS} and dst port 53) or (dst host ${vars.net.sensei.ipv6DNS} and dst port 53) or (src host ${vars.net.sensei.ipv4DNS} and src port 53) or (src host ${vars.net.sensei.ipv6DNS} and src port 53)) and not dst ${vars.net.sensei.ipv4_public} and not dst net 224.0.0.0/4";
+  senseiHostname = vars.net.sensei.hostname;
+
+  # All VLAN definitions that carry a member table in net.nix.
+  vlansWithMembers = lib.filterAttrs (
+    _: vlan: builtins.isAttrs vlan && vlan ? members
+  ) vars.net.sensei;
+
+  # IP -> hostname entries from every VLAN member in net.nix (IPv4 + IPv6).
+  memberHosts = lib.concatMap (
+    vlan:
+    lib.concatMap (
+      member:
+      lib.optionals (member ? hostname && member ? ip) [
+        {
+          ip = member.ip;
+          hostname = member.hostname;
+        }
+      ]
+      ++ lib.optionals (member ? hostname && member ? ipv6) [
+        {
+          ip = member.ipv6;
+          hostname = member.hostname;
+        }
+      ]
+    ) (lib.attrValues vlan.members)
+  ) (lib.attrValues vlansWithMembers);
+
+  # VLAN gateways and the DNS listeners belong to sensei.
+  vlanAliases = lib.concatMap (
+    vlan:
+    lib.optionals (vlan ? ipv4 && vlan.ipv4 ? gateway) [
+      {
+        ip = vlan.ipv4.gateway;
+        hostname = senseiHostname;
+      }
+    ]
+    ++ lib.optionals (vlan ? ipv6 && vlan.ipv6 ? gateway) [
+      {
+        ip = vlan.ipv6.gateway;
+        hostname = senseiHostname;
+      }
+    ]
+  ) (lib.attrValues (lib.filterAttrs (_: vlan: builtins.isAttrs vlan) vars.net.sensei));
+
+  extraAliases =
+    lib.optionals (vars.net.sensei ? ipv4DNS) [
+      {
+        ip = vars.net.sensei.ipv4DNS;
+        hostname = senseiHostname;
+      }
+    ]
+    ++ lib.optionals (vars.net.sensei ? ipv6DNS) [
+      {
+        ip = vars.net.sensei.ipv6DNS;
+        hostname = senseiHostname;
+      }
+    ]
+    ++ lib.optionals (vars.net.zenki ? "server-vlan") (
+      lib.optionals (vars.net.zenki."server-vlan" ? ipv4Address) [
+        {
+          ip = vars.net.zenki."server-vlan".ipv4Address;
+          hostname = vars.net.zenki.hostname;
+        }
+      ]
+      ++ lib.optionals (vars.net.zenki."server-vlan" ? ipv6Address) [
+        {
+          ip = vars.net.zenki."server-vlan".ipv6Address;
+          hostname = vars.net.zenki.hostname;
+        }
+      ]
+    )
+    ++ lib.optionals (vars.net.zenki ? "lab-vlan") (
+      lib.optionals (vars.net.zenki."lab-vlan" ? ipv4Address) [
+        {
+          ip = vars.net.zenki."lab-vlan".ipv4Address;
+          hostname = vars.net.zenki.hostname;
+        }
+      ]
+      ++ lib.optionals (vars.net.zenki."lab-vlan" ? ipv6Address) [
+        {
+          ip = vars.net.zenki."lab-vlan".ipv6Address;
+          hostname = vars.net.zenki.hostname;
+        }
+      ]
+    );
+
+  # Podman containers are defined on zenki by oci-framework; use their
+  # container names as hostnames for the static IPv4/IPv6 labels.
+  getContainers = import ../../helpers/get-containers.nix { inherit inputs lib; };
+  containerHosts = lib.concatLists (
+    lib.mapAttrsToList (
+      name: container:
+      lib.optionals (container.labels ? "address.ipv4") [
+        {
+          ip = container.labels."address.ipv4";
+          hostname = name;
+        }
+      ]
+      ++ lib.optionals (container.labels ? "address.ipv6") [
+        {
+          ip = container.labels."address.ipv6";
+          hostname = name;
+        }
+      ]
+    ) (getContainers { })
+  );
+
+  hostnameByIp = lib.listToAttrs (
+    map (entry: lib.nameValuePair entry.ip entry.hostname) (
+      memberHosts ++ vlanAliases ++ extraAliases ++ containerHosts
+    )
+  );
+
+  rawHostnameTable = pkgs.writeText "vector-suricata-hostnames-raw.csv" (
+    "ip,hostname\n"
+    + lib.concatStringsSep "\n" (
+      lib.mapAttrsToList (ip: hostname: "${ip},${hostname}") hostnameByIp
+    )
+    + "\n"
+  );
+
+  # Suricata logs IPv6 addresses in fully expanded form (with leading zeroes),
+  # while net.nix/oci-framework use compressed notation. Normalize every IPv6
+  # entry to the same exploded form so enrichment lookups match.
+  normalizeHostnameTable = pkgs.writeText "normalize-vector-hostnames.py" ''
+    import csv
+    import ipaddress
+    import sys
+
+    with open(sys.argv[1], newline="") as src, open(sys.argv[2], "w", newline="") as dst:
+        reader = csv.DictReader(src)
+        writer = csv.DictWriter(dst, fieldnames=["ip", "hostname"], lineterminator="\n")
+        writer.writeheader()
+        for row in reader:
+            ip = row["ip"].strip()
+            try:
+                ip = ipaddress.ip_address(ip).exploded
+            except ValueError:
+                pass
+            writer.writerow({"ip": ip, "hostname": row["hostname"]})
+  '';
+
+  hostnameTable = pkgs.runCommand "vector-suricata-hostnames.csv" {
+    nativeBuildInputs = [ pkgs.python3 ];
+  } ''
+    python3 ${normalizeHostnameTable} ${rawHostnameTable} "$out"
+  '';
+in
 {
   services.suricata = {
     enable = true;
@@ -60,7 +214,7 @@
       af-packet = [
         {
           interface = vars.net.sensei.common-vlan.name; # vlan 10
-          bpf-filter = "(not dst net 192.168.0.0/16 or (dst host 192.168.99.10 and dst port 53)) and not dst net ${vars.net.zenki.containers.subnet} and not dst ${vars.net.sensei.ipv4_public} and not dst net ${vars.net.sensei.ipv6_prefix} and not dst net 224.0.0.0/4";
+          #bpf-filter = bpfBase;
           threads = "auto";
           cluster-id = 10;
           cluster-type = "cluster_flow";
@@ -70,7 +224,7 @@
         }
         {
           interface = vars.net.sensei.iot-vlan.name; # vlan 30
-          bpf-filter = "(not dst net 192.168.0.0/16 or (dst host 192.168.99.10 and dst port 53)) and not dst net ${vars.net.zenki.containers.subnet} and not dst ${vars.net.sensei.ipv4_public} and not dst net ${vars.net.sensei.ipv6_prefix} and not dst net 224.0.0.0/4";
+          bpf-filter = "not port 554";
           threads = "auto";
           cluster-id = 30;
           cluster-type = "cluster_flow";
@@ -80,7 +234,7 @@
         }
         {
           interface = vars.net.sensei.server-vlan.name; # vlan 40
-          bpf-filter = "(not dst net 192.168.0.0/16 or (dst host 192.168.99.10 and dst port 53)) and not dst net ${vars.net.zenki.containers.subnet} and not dst ${vars.net.sensei.ipv4_public} and not dst net ${vars.net.sensei.ipv6_prefix} and not port 51413 and not dst net 224.0.0.0/4";
+          bpf-filter = "not port 51413";
           threads = "auto";
           cluster-id = 40;
           cluster-type = "cluster_flow";
@@ -160,9 +314,14 @@
 
   users.users.suricata.extraGroups = [ "vector" ];
 
-  systemd.services.vector.serviceConfig = {
-    RuntimeDirectory = "vector";
-    RuntimeDirectoryMode = "0755";
+  systemd.services.vector = {
+    serviceConfig = {
+      RuntimeDirectory = "vector";
+      RuntimeDirectoryMode = "0755";
+    };
+    # Vector loads enrichment tables at startup; restart when the IP -> hostname
+    # table changes (e.g. when containers or net.nix members are added).
+    restartTriggers = [ hostnameTable ];
   };
 
   # Allow Suricata's sandbox to access /run/vector
@@ -170,9 +329,28 @@
     ReadWritePaths = [ "/run/vector" ];
   };
 
+  # Lookup table for Vector enrichment: internal IP -> hostname from net.nix
+  # and oci-framework containers.
+  environment.etc."vector/suricata-hostnames.csv".source = hostnameTable;
+
   services.vector = {
     enable = true;
     settings = {
+      enrichment_tables.suricata_hostnames = {
+        type = "file";
+        file = {
+          path = "/etc/vector/suricata-hostnames.csv";
+          encoding = {
+            type = "csv";
+            include_headers = true;
+          };
+        };
+        schema = {
+          ip = "string";
+          hostname = "string";
+        };
+      };
+
       sources = {
         suricata_socket = {
           type = "socket";
@@ -198,6 +376,20 @@
             .service = "suricata"
             .host = get_hostname!()
             .event_type = to_string!(.event_type || "unknown")
+
+            # Resolve internal source/destination IPs to hostnames from net.nix
+            if exists(.src_ip) {
+              src_hosts, src_err = get_enrichment_table_record("suricata_hostnames", {"ip": to_string!(.src_ip)})
+              if src_err == null {
+                .src_hostname = src_hosts.hostname
+              }
+            }
+            if exists(.dest_ip) {
+              dest_hosts, dest_err = get_enrichment_table_record("suricata_hostnames", {"ip": to_string!(.dest_ip)})
+              if dest_err == null {
+                .dest_hostname = dest_hosts.hostname
+              }
+            }
 
             # Parse timestamp into strict RFC3339 for VictoriaLogs
             if exists(.timestamp) {
@@ -238,7 +430,16 @@
             if .event_type == "alert" {
               ._msg = to_string!(.alert.signature || "Alert") + conn
             } else if .event_type == "dns" {
-              ._msg = "DNS " + to_string!(.dns.type || "QUERY") + " " + to_string!(.dns.rrname || "") + conn
+              dns_msg = "DNS " + to_string!(.dns.type || "QUERY") + " " + to_string!(.dns.rrname || "") + conn
+              if .dns.type == "response" {
+                if exists(.dns.rcode) {
+                  dns_msg = dns_msg + " rcode=" + to_string!(.dns.rcode)
+                }
+                if exists(.dns.answers[0].rdata) {
+                  dns_msg = dns_msg + " answer=" + to_string!(.dns.answers[0].rdata)
+                }
+              }
+              ._msg = dns_msg
             } else if .event_type == "http" {
               ._msg = "HTTP " + to_string!(.http.http_method || "REQ") + " " + to_string!(.http.hostname || "") + to_string!(.http.url || "") + conn
             } else if .event_type == "tls" {

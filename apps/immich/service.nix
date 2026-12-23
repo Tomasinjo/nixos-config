@@ -30,8 +30,8 @@ in
       environment = {
         DB_USERNAME = dbUser;
         DB_DATABASE_NAME = dbName;
-        DB_HOSTNAME = svc.containerName "db";
-        REDIS_HOSTNAME = svc.containerName "redis";
+        DB_HOSTNAME = oci.dns (svc.containerName "db");
+        REDIS_HOSTNAME = oci.dns (svc.containerName "redis");
       };
       secrets = { 
         DB_PASSWORD = "apps/immich/db/password";

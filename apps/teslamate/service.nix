@@ -20,7 +20,7 @@ in
       environment = {
         "DATABASE_USER" = dbUser;
         "DATABASE_NAME" = dbName;
-        "DATABASE_HOST" = svc.containerName "db";
+        "DATABASE_HOST" = oci.dns (svc.containerName "db");
         "MQTT_HOST"     = oci.dns "home-assistant-mqtt";
       };
       secrets = { 
@@ -47,7 +47,7 @@ in
       environment = {
         DATABASE_USER = dbUser;
         DATABASE_NAME = dbName;
-        DATABASE_HOST = svc.containerName "db"; 
+        DATABASE_HOST = oci.dns (svc.containerName "db"); 
       };
       secrets = { 
         DATABASE_PASS = "apps/teslamate/db/password";

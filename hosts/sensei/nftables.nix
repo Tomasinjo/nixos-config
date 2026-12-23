@@ -98,6 +98,10 @@ in
                 ip6 daddr ${vars.net.sensei.ipv6DNS} udp dport { 53, 123 } accept
 
                 ############ IoT ############
+                # IoT clients may query sensei's unbound for internal names; external
+                # names are tagged iot and REFUSED there. NTP is provided by sensei too.
+                iifname ${vars.net.sensei.iot-vlan.name} ip daddr ${vars.net.sensei.ipv4DNS} udp dport { 53, 123 } accept
+                iifname ${vars.net.sensei.iot-vlan.name} ip daddr ${vars.net.sensei.ipv4DNS} tcp dport 53 accept
                 iifname ${vars.net.sensei.iot-vlan.name} drop
 
                 ############ mgmt on LACP interface ############
@@ -109,6 +113,12 @@ in
                 iifname "wg0" ip  daddr ${vars.net.sensei.mgmt-vlan.ipv4.gateway} tcp dport 22 accept
                 iifname "wg0" ip6 daddr ${vars.net.sensei.mgmt-vlan.ipv6.gateway} tcp dport 22 accept
 
+
+                ############ Podman containers -> DNS ############
+                iifname "${vars.net.sensei.server-vlan.name}" ip  saddr ${vars.net.zenki.containers.subnet} ip  daddr ${vars.net.sensei.ipv4DNS} udp dport 53 accept
+                iifname "${vars.net.sensei.server-vlan.name}" ip  saddr ${vars.net.zenki.containers.subnet} ip  daddr ${vars.net.sensei.ipv4DNS} tcp dport 53 accept
+                iifname "${vars.net.sensei.server-vlan.name}" ip6 saddr ${vars.net.zenki.containers.subnet6} ip6 daddr ${vars.net.sensei.ipv6DNS} udp dport 53 accept
+                iifname "${vars.net.sensei.server-vlan.name}" ip6 saddr ${vars.net.zenki.containers.subnet6} ip6 daddr ${vars.net.sensei.ipv6DNS} tcp dport 53 accept
 
                 ############ From server ############
                 ip saddr ${vars.net.zenki.server-vlan.ipv4Address} ip daddr ${vars.net.sensei.mgmt-vlan.ipv4.gateway} udp dport 514 accept

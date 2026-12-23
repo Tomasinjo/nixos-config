@@ -27,16 +27,16 @@ in
         "${vars.dir.impo_data}/paperless/consume:/usr/src/paperless/consume"
       ];
       environment = {
-        PAPERLESS_REDIS = "redis://${svc.containerName "redis"}:6379";
+        PAPERLESS_REDIS = "redis://${oci.dns (svc.containerName "redis")}:6379";
         PAPERLESS_DBENGINE = "postgresql";
-        PAPERLESS_DBHOST = svc.containerName "db";
+        PAPERLESS_DBHOST = oci.dns (svc.containerName "db");
         USERMAP_UID = toString vars.containerUser.uid;
         USERMAP_GID = toString vars.containerUser.gid;
         PAPERLESS_OCR_LANGUAGES = "slv";
         PAPERLESS_URL = "https://${hostname}.${vars.net.domain}";
         PAPERLESS_ADMIN_USER = "fikus";
         PAPERLESS_CONSUMER_DELETE_DUPLICATES = "true";
-        PAPERLESS_ALLOWED_HOSTS = "paperless-app";
+        PAPERLESS_ALLOWED_HOSTS = oci.dns "paperless-app";
       };
       secrets = { 
         PAPERLESS_ADMIN_PASSWORD = "apps/paperless/app/admin_password";
@@ -63,7 +63,7 @@ in
       image = "ghcr.io/tomasinjo/paper-llama:0.1.3";
       mounts = [ "prompt.txt:/app/prompt.txt" ];
       environment = {
-        PAPERLESS_URL = "http://${svc.containerName "app"}:8000";
+        PAPERLESS_URL = "http://${oci.dns (svc.containerName "app")}:8000";
         LLM_BASE_URL = "http://${oci.dns "strata-app"}:8080";
         LLM_MODEL = "qwen4-35b-a3b-ud-iq4_xs";
         LLM_TEMPERATURE = "1";

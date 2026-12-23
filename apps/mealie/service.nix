@@ -25,7 +25,7 @@ in
         BASE_URL = "https://${hostname}.${vars.net.domain}";
         DB_ENGINE = "postgres";
         POSTGRES_USER = dbUser;
-        POSTGRES_SERVER = svc.containerName "db";
+        POSTGRES_SERVER = oci.dns (svc.containerName "db");
         POSTGRES_PORT = "5432";
         POSTGRES_DB = dbName;
       };

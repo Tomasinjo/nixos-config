@@ -65,6 +65,7 @@ let
             ExecStart = pkgs.writeShellScript "create-network-${name}-net" ''
               ${pkgs.podman}/bin/podman network inspect ${name}-net >/dev/null 2>&1 || \
                 ${pkgs.podman}/bin/podman network create \
+                  --disable-dns \
                   ${lib.optionalString internal "--internal"} \
                   --subnet=${ipPrefix}.${toString serviceId}.0/24 --gateway=${ipPrefix}.${toString serviceId}.1 \
                   --ipv6 --subnet=${ip6Prefix}:${formatService6 serviceId}::/80 --gateway=${ip6Prefix}:${formatService6 serviceId}::1 \
@@ -168,7 +169,13 @@ let
               lib.optionals (secrets != {}) [ config.sops.templates."${cname}.env".path ];
             extraOptions =
               lib.optionals noNewPrivileges [ "--security-opt=no-new-privileges:true" ]
-              ++ [ "--log-opt=max-size=10m" "--log-opt=max-file=3" ]
+              ++ [
+                "--log-opt=max-size=10m"
+                "--log-opt=max-file=3"
+                # bypass aardvark-dns: query sensei unbound directly so the true container IP is preserved
+                "--dns=${vars.net.sensei.ipv4DNS}"
+                "--dns=${vars.net.sensei.ipv6DNS}"
+              ]
               ++ extraOptions
               ++ lib.concatMap (f: f.extraOptions or []) hw;
             devices = devices ++ lib.concatMap (f: f.devices) hw;

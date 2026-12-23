@@ -25,7 +25,7 @@ in
       #extraMounts = [];
       environment = {
         MONGO_USER = mongoUser;
-        MONGO_HOST = svc.containerName "db";
+        MONGO_HOST = oci.dns (svc.containerName "db");
         MONGO_PORT = "27017";
         MONGO_DBNAME = mongoName;
         MONGO_AUTHSOURCE = "admin";
