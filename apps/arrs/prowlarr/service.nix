@@ -13,7 +13,7 @@ in
         expose = "internal";
       };
       internet = true; # indexing
-      image = "lscr.io/linuxserver/prowlarr:3.1.0.5799-ls173";
+      image = "lscr.io/linuxserver/prowlarr:3.2.1.5871-ls174";
       mounts = [ "/config" ];
       user = "";  # linuxserver image, sets user after startup using env
     };
