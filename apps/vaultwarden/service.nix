@@ -15,7 +15,7 @@ in
         expose = "gatekeeper";
       };
       internet = false;
-      image = "vaultwarden/server:1.37.5";
+      image = "vaultwarden/server:1.38.0";
       mounts = [ "/data" ];
       environment = {
         "WEBSOCKET_ENABLED" = "true";
