@@ -29,12 +29,17 @@
           hostType = "docker";
           username = "tomasinjo";
           password = "{{ secrets.github_ghcr }}";
+          # Avoid anonymous tag-list bursts triggering 429s, which abort the whole run
+          concurrentRequestLimit = 1;
+          maxRequestsPerSecond = 1;
         }
         {
           matchHost = "lscr.io";
           hostType = "docker";
           username = "tomasinjo";
           password = "{{ secrets.github_ghcr }}";
+          concurrentRequestLimit = 1;
+          maxRequestsPerSecond = 1;
         }
         {
           matchHost = "docker.io";
