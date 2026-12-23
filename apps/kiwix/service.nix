@@ -13,7 +13,7 @@ in
         expose = "internal";
       };
       internet = false;
-      image = "ghcr.io/kiwix/kiwix-serve:3.8.2";
+      image = "ghcr.io/kiwix/kiwix-serve:4.0.0";
       mounts = [];
       extraMounts = [ "${vars.dir.impo_data}/kiwix:/data" ];
       environment = {};
