@@ -13,7 +13,7 @@ in
         expose = "internal";
       };
       internet = false;
-      image = "lscr.io/linuxserver/grocy:v4.7.1-ls341";
+      image = "lscr.io/linuxserver/grocy:v4.8.0-ls355";
       mounts = [ "/config" ];
       environment = {};
       secrets = {};
