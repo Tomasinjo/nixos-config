@@ -18,7 +18,7 @@ in
         expose = "internal";
       };
       internet = false;
-      image = "lightdash/lightdash:3.259.1";
+      image = "lightdash/lightdash:3.554.0";
       mounts = [ "/usr/app/dbt" ];
       environment = {
         PGHOST = oci.dns (svc.containerName "db");
