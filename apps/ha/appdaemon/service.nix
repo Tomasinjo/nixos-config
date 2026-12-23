@@ -13,7 +13,7 @@ in
         expose = "internal";
       };
       internet = true;  # pip
-      image = "acockburn/appdaemon:4.5.16";
+      image = "acockburn/appdaemon:4.6.0";
       mounts = [ "/conf" ];
       environment = {
         HA_URL = "http://${oci.dns "home-assistant-app"}:8123";
