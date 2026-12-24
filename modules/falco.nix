@@ -42,6 +42,22 @@ let
     lib.concatMap (c: imageVariants (imageRepository c.image)) (lib.attrValues containers)
   );
 
+  # forgejo-runner job containers are created ad hoc by the runner (native service, rootful
+  # podman socket) and named FORGEJO-ACTIONS-TASK-* by it. They run the docker:// images of
+  # the runner labels, which are not oci-containers: they are exempted from the
+  # undeclared-container/image rules only while running exactly those images.
+  runnerJobImages = lib.unique (
+    lib.concatMap (label:
+      let m = builtins.match "[^:]+:docker://([^?]+).*" label;
+      in lib.optionals (m != null) (imageVariants (imageRepository (builtins.head m)))
+    ) (lib.concatMap (i: i.settings.runner.labels)
+         (lib.filter (i: i.enable) (builtins.attrValues config.services.forgejo-runner.instances)))
+  );
+
+  runnerJob =
+    if runnerJobImages == [ ] then ''container.name = ""''
+    else ''(container.name startswith "FORGEJO-ACTIONS-TASK-" and container.image.repository in (runner_job_images))'';
+
   commonRules = [
     {
       rule = "Nix build wrote protected host path";
@@ -130,6 +146,14 @@ let
       list = "allowed_runtime_socket_containers";
       items = [ "dockerproxy-app" ];
     }
+  ]
+  ++ lib.optionals (runnerJobImages != [ ]) [
+    {
+      list = "runner_job_images";
+      items = runnerJobImages;
+    }
+  ]
+  ++ [
     {
       rule = "Undeclared container running";
       desc = "A process ran in a container whose name is not declared in NixOS oci-containers configuration.";
@@ -137,7 +161,8 @@ let
         spawned_process and container and
         container.name != host and
         not container.name in ("", "<NA>", "N/A") and
-        not container.name in (declared_containers)
+        not container.name in (declared_containers) and
+        not ${runnerJob}
       '';
       output = "Undeclared container executed a process (container=%container.name image=%container.image.repository process=%proc.name command=%proc.cmdline)";
       priority = "CRITICAL";
@@ -149,7 +174,8 @@ let
       condition = ''
         spawned_process and container and
         container.image.repository exists and container.image.repository != "" and
-        not container.image.repository in (declared_container_images)
+        not container.image.repository in (declared_container_images) and
+        not ${runnerJob}
       '';
       output = "Container running undeclared image (container=%container.name image=%container.image.repository image_id=%container.image.id process=%proc.name command=%proc.cmdline)";
       priority = "CRITICAL";

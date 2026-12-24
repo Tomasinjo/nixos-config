@@ -11,14 +11,18 @@ let
   # to = null means all containers, port is tcp only.
   interStack = import ./interstack.nix;
 
+  # a `from` that is a literal IPv4 CIDR (ad-hoc containers without a static address, e.g.
+  # the forgejo-runner job containers) is emitted for the ip family only
+  isCidr = s: lib.hasInfix "/" s;
+
   mkInterStack = family: ip: subnet:
     lib.concatMapStringsSep "\n    " (r:
       let
         dst = if r.to == null then subnet else ip r.to;
         port = lib.optionalString (r ? port) "tcp dport ${toString r.port} ";
       in
-      "${family} saddr ${ip r.from} ${family} daddr ${dst} ${port}accept"
-    ) interStack;
+      "${family} saddr ${if isCidr r.from then r.from else ip r.from} ${family} daddr ${dst} ${port}accept"
+    ) (lib.filter (r: family == "ip" || !isCidr r.from) interStack);
 
 in
 {

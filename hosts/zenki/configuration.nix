@@ -27,6 +27,7 @@
     #../../modules/gaming/punktfunk.nix
     ../../modules/wireshark.nix  # for dumpcap, remote capture via wireshark
     ../../modules/renovate.nix
+    ../../modules/forgejo-runner.nix
 
   ];
 

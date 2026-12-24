@@ -38,4 +38,8 @@
     #    { from = "dr_sre-app"; to = "strata-app"; port = 8080; }
     { from = "hermes-app"; to = "strata-app"; port = 8080; }
     { from = "paperless-paperllama"; to = "strata-app"; port = 8080; }
+    # forgejo-runner job containers: ad-hoc CI containers on throw-away per-job networks
+    # from the podman ad-hoc pool (see modules/forgejo-runner.nix) -> the instance only.
+    # A literal IPv4 CIDR is emitted for the ip family only (job networks are IPv4 only).
+    { from = "10.88.0.0/16"; to = "forgejo-app"; port = 3000; }
 ]

@@ -22,6 +22,8 @@ let
   ) (builtins.attrNames containers);
 
   # Cross-stack peers explicitly allowed in hosts/zenki/interstack.nix.
+  # Entries with a CIDR `from` (forgejo-runner job containers) are skipped: their source
+  # range is outside the container range this rule matches on.
   # Match on peer IP only: nftables enforces the TCP port allow-list, while
   # Falco's connect-event port/l4proto fields are unreliable for IPv4-mapped
   # IPv6 sockets and benign UDP/DNS/connect probes (ports 53/65535).
@@ -34,7 +36,7 @@ let
       [ ''(container.name = "${r.from}")'' ]
     else
       [ ''(container.name = "${r.from}" and fd.sip in ("${ip4 to}", "${ip6 to}"))'' ]
-  ) interStack;
+  ) (lib.filter (r: !lib.hasInfix "/" r.from) interStack);
 
   gateways = lib.unique (
     lib.concatMap (
