@@ -4,8 +4,8 @@ let
   cfg = config.modules.vector;
 
   # When podman container logs are collected via docker.sock, journald events
-  # are deduplicated through filter_podman_from_journal before reaching the sink.
-  journaldSinkInputs = if cfg.enablePodman then [ "filter_podman_from_journal" ] else [ "journald" ];
+  # are deduplicated through filter_podman_from_journal before the Falco parser.
+  journaldSourceInputs = if cfg.enablePodman then [ "filter_podman_from_journal" ] else [ "journald" ];
 in
 {
   options.modules.vector = {
@@ -93,6 +93,47 @@ in
               .message = string!(parsed.command)
             '';
           };
+
+          # Falco writes JSON alerts/logs to stdout, which systemd stores in
+          # journald. Parse those lines into searchable fields for VictoriaLogs
+          # and downstream alerting.
+          parse_falco = {
+            type = "remap";
+            inputs = journaldSourceInputs;
+            source = ''
+              if (string(._SYSTEMD_UNIT) ?? "") == "falco.service" {
+                raw = string(.message) ?? ""
+                parsed, err = parse_json(raw)
+                if err == null {
+                  .service = "falco"
+                  .source_type = "falco"
+                  .falco_time = to_string(parsed.time) ?? ""
+                  .falco_priority = to_string(parsed.priority) ?? ""
+                  .falco_rule = to_string(parsed.rule) ?? ""
+                  .falco_output = to_string(parsed.output) ?? ""
+                  .falco_source = to_string(parsed.source) ?? ""
+                  .falco_tags = parsed.tags
+                  fields = parsed.output_fields
+                  if is_object(fields) {
+                    .falco_fields = fields
+                    .container_name = to_string(fields.container_name) ?? ""
+                    .container_image = to_string(fields.container_image) ?? ""
+                    .proc_name = to_string(fields.process) ?? ""
+                    .proc_command = to_string(fields.command) ?? ""
+                    .user_name = to_string(fields.user) ?? ""
+                    .fd_name = to_string(fields.file) ?? ""
+                  }
+                  if .falco_rule != "" {
+                    .event_type = "alert"
+                    .falco_raw = raw
+                    .message = "Falco " + .falco_priority + ": " + .falco_rule + " | " + .falco_output
+                  } else {
+                    .event_type = "log"
+                  }
+                }
+              }
+            '';
+          };
         }
         // lib.optionalAttrs cfg.enablePodman {
           # Remove logs from journald that are already captured by the podman source (start with "podman-", but don't exclude podman-update since it is a backup script)
@@ -106,7 +147,7 @@ in
         sinks.victorialogs_host = {
           type = "http";
           inputs =
-            journaldSinkInputs
+            [ "parse_falco" ]
             ++ lib.optional cfg.enablePodman "podman_containers"
             ++ lib.optional (cfg.extraFiles != [ ]) "local_files"
             ++ [ "remap_zsh_history" ];

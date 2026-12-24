@@ -61,6 +61,9 @@ Offsite backup is done quarterly using external HDD, phisically brought every qu
 ### Container image updates
 [Renovate](renovate.json) checks for updates every Friday and opens pull requests on Github for images that have updates available. It is expected of me to merge them until Sunday morning when the new nixos config is pulled from Github. This process is initiated by completed daily backup at 4:00 (after podman-backup.service), in [deploy.nix](modules/podman/deploy.nix). This allows me to have most recent backup ready if something breaks.
 
+### Runtime security (Falco)
+[Falco](https://falco.org) monitors host and Podman container syscalls on zenki (and host syscalls on sensei) with modern eBPF and custom rules for container escapes, lateral movement, undeclared images and Nix build sandbox escapes. Alerts are parsed by Vector and shipped to VictoriaLogs. See [docs/falco.md](docs/falco.md).
+
 ### Nvidia
 RTX 3090 is used for ollama and gaming. It has issues with high idling (~30W). To mitigate it, a service checks for high power during idle (P8 state, no running processes, power > 24W) and puts the card to suspended state for a second and then restores it. This procedure re-sets the power back to 14W. [idle_power_reset.nix](modules/hardware/nvidia/idle_power_reset.nix)
 

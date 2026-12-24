@@ -17,6 +17,7 @@
     ../../modules/utilities.nix
     ../../modules/wireshark.nix  # for dumpcap, remote capture via wireshark
     ../../modules/vector.nix
+    ../../modules/falco.nix
     ../../modules/cowabunga/syslog-receiver.nix
     #../../modules/cowabunga/fail2ban.nix
     ../../modules/cowabunga/shit_list.nix
@@ -37,6 +38,11 @@
   ];
 
   modules.vector.enable = true; # journald + zsh history (merges with suricata's vector instance)
+
+  modules.falco = {
+    enable = true;
+    enablePodman = false;
+  };
 
   # NTP server and client
   services.chrony = {
