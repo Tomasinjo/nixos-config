@@ -8,7 +8,9 @@ let
   # inter-stack policy: which containers may talk to each other directly.
   # names are oci-containers attrset keys and match the *.zenki.internal dns
   # records served by sensei, everything not listed here is dropped below.
-  # to = null means all containers, port is tcp only.
+  # to = null means all containers, port is tcp only, verdict defaults to accept.
+  # falcoFrom (optional) is how hosts/zenki/falco.nix recognises `from` when it has no
+  # static name/address (ad-hoc containers).
   interStack = import ./interstack.nix;
 
   # a `from` that is a literal IPv4 CIDR (ad-hoc containers without a static address, e.g.
@@ -21,7 +23,7 @@ let
         dst = if r.to == null then subnet else ip r.to;
         port = lib.optionalString (r ? port) "tcp dport ${toString r.port} ";
       in
-      "${family} saddr ${if isCidr r.from then r.from else ip r.from} ${family} daddr ${dst} ${port}accept"
+      "${family} saddr ${if isCidr r.from then r.from else ip r.from} ${family} daddr ${dst} ${port}${r.verdict or "accept"}"
     ) (lib.filter (r: family == "ip" || !isCidr r.from) interStack);
 
 in

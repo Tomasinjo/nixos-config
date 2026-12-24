@@ -6,10 +6,11 @@ let
   # forgejo-runner is a native service (services.forgejo-runner): it starts the job
   # containers through the rootful podman socket, so CI jobs are ordinary ad-hoc podman
   # containers named FORGEJO-ACTIONS-TASK-*. Every job gets its own throw-away IPv4-only
-  # network from the ad-hoc pool below, i.e. outside the oci-framework container range:
-  # zenki's nftables policy then drops everything from a job except what
-  # hosts/zenki/interstack.nix allows (the instance itself), and sensei routes nothing.
-  # Nothing of this survives a job, so podman-prune cannot break it.
+  # network from podman's ad-hoc pools (10.88.0.0/16 and 10.89.0.0/16 - the pin below narrows
+  # that to 10.88.0.0/16 once podman.service was restarted with it), i.e. outside the
+  # oci-framework container range: zenki's nftables policy then drops everything from a job
+  # except what hosts/zenki/interstack.nix allows (the instance itself), and sensei routes
+  # nothing. Nothing of this survives a job, so podman-prune cannot break it.
   jobPool = "10.88.0.0/16"; # podman's default ad-hoc pool (per-network /24), pinned
 in
 {
