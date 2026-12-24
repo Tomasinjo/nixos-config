@@ -116,5 +116,6 @@
     ../../apps/llm/strata/service.nix
     ../../apps/full_control/service.nix
     ../../apps/logchef/service.nix
+    ../../apps/forgejo/service.nix
   ];
 }
