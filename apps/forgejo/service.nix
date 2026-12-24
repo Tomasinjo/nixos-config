@@ -22,7 +22,7 @@ in
       ];
       environment = {
         FORGEJO__database__DB_TYPE = "postgres";
-        FORGEJO__database__HOST = "{oci.dns (svc.containerName 'db')}:5432";
+        FORGEJO__database__HOST = "${oci.dns (svc.containerName "db")}:5432";
         FORGEJO__database__NAME = dbName;
         FORGEJO__database__USER = dbUser;
       };
